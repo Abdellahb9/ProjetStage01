@@ -12,6 +12,17 @@ dist
 dist-ssr
 *.local
 
+# Environment files (keep only the example)
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel
+
+# Test coverage
+coverage
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
