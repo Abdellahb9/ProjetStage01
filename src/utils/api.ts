@@ -1,18 +1,21 @@
 const API_BASE_URL = 'http://localhost:3001';
 
+/** json-server stores ids as strings ("1", "33c1"); older records and form values may be numbers. */
+export type Id = string | number;
+
 export interface ProductData {
-  id: number;
+  id: Id;
   name: string;
   quantity: number;
   price: number;
   category: string;
-  supplierId: number;
+  supplierId: Id;
   description: string;
   reorderPoint: number;
 }
 
 export interface SupplierData {
-  id: number;
+  id: Id;
   name: string;
   email: string;
   phone: string;
@@ -24,33 +27,37 @@ export interface SupplierData {
 }
 
 export interface Category {
-  id: number;
+  id: Id;
   name: string;
   description: string;
 }
 
 export interface OrderItem {
-  productId: number;
+  productId: Id;
   name: string;
   quantity: number;
   unitPrice: number;
 }
 
 export interface OrderData {
-  id: number;
+  id: Id;
   orderNumber: string;
-  supplierId: number;
+  supplierId: Id;
   status: 'En préparation' | 'Livré' | 'En attente' | 'Annulé';
   totalAmount: number;
   expectedDate: string;
   createdBy: number;
   createdAt: string;
   items: OrderItem[];
+  // Customer details, filled in by the "new order" form (absent on older orders)
+  customerName?: string;
+  customerPhone?: string;
+  customerAddress?: string;
 }
 
 export interface InventoryMovement {
-  id: number;
-  productId: number;
+  id: Id;
+  productId: Id;
   type: 'IN' | 'OUT';
   quantity: number;
   reference: string;
@@ -121,11 +128,11 @@ export function transformOrderData(order: OrderData, products: ProductData[]): O
   };
 }
 
-export function calculateSupplierProductsCount(supplierId: number, products: ProductData[]): number {
+export function calculateSupplierProductsCount(supplierId: Id, products: ProductData[]): number {
   return products.filter(p => p.supplierId === supplierId).length;
 }
 
-export async function updateSupplierProductsCount(supplierId: number, products: ProductData[]): Promise<void> {
+export async function updateSupplierProductsCount(supplierId: Id, products: ProductData[]): Promise<void> {
   const productsCount = calculateSupplierProductsCount(supplierId, products);
   try {
     await putData<SupplierData>('suppliers', supplierId, { productsCount });
@@ -173,7 +180,7 @@ async function postData<T>(endpoint: string, data: Omit<T, 'id'>): Promise<T | n
   }
 }
 
-async function putData<T>(endpoint: string, id: number, data: Partial<T>): Promise<T | null> {
+async function putData<T>(endpoint: string, id: Id, data: Partial<T>): Promise<T | null> {
   try {
     const response = await fetch(`${API_BASE_URL}/${endpoint}/${id}`, {
       method: 'PUT',
@@ -188,7 +195,7 @@ async function putData<T>(endpoint: string, id: number, data: Partial<T>): Promi
   }
 }
 
-async function deleteData(endpoint: string, id: number): Promise<boolean> {
+async function deleteData(endpoint: string, id: Id): Promise<boolean> {
   try {
     const response = await fetch(`${API_BASE_URL}/${endpoint}/${id}`, {
       method: 'DELETE',
@@ -203,19 +210,19 @@ async function deleteData(endpoint: string, id: number): Promise<boolean> {
 // Product API functions
 export const productAPI = {
   getAll: () => fetchData<ProductData>('products'),
-  getById: (id: number) => fetchSingle<ProductData>(`products/${id}`),
+  getById: (id: Id) => fetchSingle<ProductData>(`products/${id}`),
   create: (data: Omit<ProductData, 'id'>) => postData<ProductData>('products', data),
-  update: (id: number, data: Partial<ProductData>) => putData<ProductData>('products', id, data),
-  delete: (id: number) => deleteData('products', id),
+  update: (id: Id, data: Partial<ProductData>) => putData<ProductData>('products', id, data),
+  delete: (id: Id) => deleteData('products', id),
 };
 
 // Supplier API functions
 export const supplierAPI = {
   getAll: () => fetchData<SupplierData>('suppliers'),
-  getById: (id: number) => fetchSingle<SupplierData>(`suppliers/${id}`),
+  getById: (id: Id) => fetchSingle<SupplierData>(`suppliers/${id}`),
   create: (data: Omit<SupplierData, 'id'>) => postData<SupplierData>('suppliers', data),
-  update: (id: number, data: Partial<SupplierData>) => putData<SupplierData>('suppliers', id, data),
-  delete: (id: number) => deleteData('suppliers', id),
+  update: (id: Id, data: Partial<SupplierData>) => putData<SupplierData>('suppliers', id, data),
+  delete: (id: Id) => deleteData('suppliers', id),
 };
 
 // Category API functions
@@ -230,15 +237,15 @@ export const orderAPI = {
     const products = await fetchData<ProductData>('products');
     return orders.map(order => transformOrderData(order, products));
   },
-  getById: async (id: number): Promise<OrderData | null> => {
+  getById: async (id: Id): Promise<OrderData | null> => {
     const order = await fetchSingle<OrderData>(`orders/${id}`);
     if (!order) return null;
     const products = await fetchData<ProductData>('products');
     return transformOrderData(order, products);
   },
   create: (data: Omit<OrderData, 'id'>) => postData<OrderData>('orders', data),
-  update: (id: number, data: Partial<OrderData>) => putData<OrderData>('orders', id, data),
-  delete: (id: number) => deleteData('orders', id),
+  update: (id: Id, data: Partial<OrderData>) => putData<OrderData>('orders', id, data),
+  delete: (id: Id) => deleteData('orders', id),
 };
 
 // Inventory movement API

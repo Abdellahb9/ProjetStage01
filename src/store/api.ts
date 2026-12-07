@@ -1,5 +1,5 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import type { ProductData, SupplierData, OrderData, InventoryMovement, Category } from '../utils/api';
+import type { Id, ProductData, SupplierData, OrderData, InventoryMovement, Category } from '../utils/api';
 
 const API_BASE_URL = 'http://localhost:3001';
 
@@ -22,9 +22,9 @@ export const api = createApi({
       query: () => 'products',
       providesTags: ['Product'],
     }),
-    getProduct: builder.query<ProductData, number>({
+    getProduct: builder.query<ProductData, Id>({
       query: (id) => `products/${id}`,
-      providesTags: (result, error, id) => [{ type: 'Product', id }],
+      providesTags: (_result, _error, id) => [{ type: 'Product', id }],
     }),
     createProduct: builder.mutation<ProductData, Omit<ProductData, 'id'>>({
       query: (product) => ({
@@ -34,20 +34,20 @@ export const api = createApi({
       }),
       invalidatesTags: ['Product'],
     }),
-    updateProduct: builder.mutation<ProductData, { id: number; product: Partial<ProductData> }>({
+    updateProduct: builder.mutation<ProductData, { id: Id; product: Partial<ProductData> }>({
       query: ({ id, product }) => ({
         url: `products/${id}`,
         method: 'PUT',
         body: product,
       }),
-      invalidatesTags: (result, error, { id }) => [{ type: 'Product', id }],
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Product', id }],
     }),
-    deleteProduct: builder.mutation<void, number>({
+    deleteProduct: builder.mutation<void, Id>({
       query: (id) => ({
         url: `products/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (result, error, id) => [{ type: 'Product', id }],
+      invalidatesTags: (_result, _error, id) => [{ type: 'Product', id }],
     }),
 
     // Suppliers
@@ -55,9 +55,9 @@ export const api = createApi({
       query: () => 'suppliers',
       providesTags: ['Supplier'],
     }),
-    getSupplier: builder.query<SupplierData, number>({
+    getSupplier: builder.query<SupplierData, Id>({
       query: (id) => `suppliers/${id}`,
-      providesTags: (result, error, id) => [{ type: 'Supplier', id }],
+      providesTags: (_result, _error, id) => [{ type: 'Supplier', id }],
     }),
     createSupplier: builder.mutation<SupplierData, Omit<SupplierData, 'id'>>({
       query: (supplier) => ({
@@ -67,20 +67,20 @@ export const api = createApi({
       }),
       invalidatesTags: ['Supplier'],
     }),
-    updateSupplier: builder.mutation<SupplierData, { id: number; supplier: Partial<SupplierData> }>({
+    updateSupplier: builder.mutation<SupplierData, { id: Id; supplier: Partial<SupplierData> }>({
       query: ({ id, supplier }) => ({
         url: `suppliers/${id}`,
         method: 'PATCH',
         body: supplier,
       }),
-      invalidatesTags: (result, error, { id }) => [{ type: 'Supplier', id }],
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Supplier', id }],
     }),
-    deleteSupplier: builder.mutation<void, number>({
+    deleteSupplier: builder.mutation<void, Id>({
       query: (id) => ({
         url: `suppliers/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (result, error, id) => [{ type: 'Supplier', id }],
+      invalidatesTags: (_result, _error, id) => [{ type: 'Supplier', id }],
     }),
 
     // Categories
@@ -94,9 +94,9 @@ export const api = createApi({
       query: () => 'orders',
       providesTags: ['Order'],
     }),
-    getOrder: builder.query<OrderData, number>({
+    getOrder: builder.query<OrderData, Id>({
       query: (id) => `orders/${id}`,
-      providesTags: (result, error, id) => [{ type: 'Order', id }],
+      providesTags: (_result, _error, id) => [{ type: 'Order', id }],
     }),
     createOrder: builder.mutation<OrderData, Omit<OrderData, 'id'>>({
       query: (order) => ({
@@ -106,20 +106,20 @@ export const api = createApi({
       }),
       invalidatesTags: ['Order', 'Product'],
     }),
-    updateOrder: builder.mutation<OrderData, { id: number; order: Partial<OrderData> }>({
+    updateOrder: builder.mutation<OrderData, { id: Id; order: Partial<OrderData> }>({
       query: ({ id, order }) => ({
         url: `orders/${id}`,
         method: 'PATCH',
         body: order,
       }),
-      invalidatesTags: (result, error, { id }) => [
+      invalidatesTags: (_result, _error, { id }) => [
         { type: 'Order', id },
         'Order',
         'Product',
         'Movement',
       ],
     }),
-    deleteOrder: builder.mutation<void, number>({
+    deleteOrder: builder.mutation<void, Id>({
       query: (id) => ({
         url: `orders/${id}`,
         method: 'DELETE',

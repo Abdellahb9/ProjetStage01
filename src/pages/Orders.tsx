@@ -23,6 +23,7 @@ import { useGetOrdersQuery, useGetSuppliersQuery, useUpdateOrderMutation, useCre
 import { useAuth } from '../contexts/AuthContext';
 import { MenuItem, Select, FormControl, InputLabel, Snackbar, Alert, Dialog, DialogTitle, DialogContent, DialogActions, TextField } from '@mui/material';
 import { calculateOrderTotal, populateOrderItemFromProduct, transformOrderData } from '../utils/api';
+import type { Id } from '../utils/api';
 
 const statusColors: Record<string, 'default' | 'success' | 'warning' | 'error' | 'info'> = {
   'Livré': 'success',
@@ -38,7 +39,7 @@ export default function Orders() {
   const { user } = useAuth();
   const [updateOrder, { isLoading: isUpdating }] = useUpdateOrderMutation();
   const [createOrder, { isLoading: isCreating }] = useCreateOrderMutation();
-  const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<Id | null>(null);
   const [statusSaving, setStatusSaving] = useState(false);
   const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' | 'info' }>(
     { open: false, message: '', severity: 'success' }
@@ -50,7 +51,7 @@ export default function Orders() {
     customerName: string;
     customerPhone: string;
     customerAddress: string;
-    items: { productId: number | ''; name: string; unitPrice: number; quantity: number }[];
+    items: { productId: Id | ''; name: string; unitPrice: number; quantity: number }[];
   }>({ supplierId: '', expectedDate: '', customerName: '', customerPhone: '', customerAddress: '', items: [{ productId: '', name: '', unitPrice: 0, quantity: 1 }] });
 
   const canAdminEdit = user?.role === 'admin';
@@ -61,7 +62,7 @@ export default function Orders() {
   const displayedOrders = useMemo(() => (canAdminEdit ? transformedOrders : transformedOrders.filter(o => o.createdBy === user?.id)), [transformedOrders, canAdminEdit, user]);
   const selectedOrder = useMemo(() => displayedOrders.find(order => order.id === selectedOrderId) ?? null, [displayedOrders, selectedOrderId]);
 
-  const getSupplierName = (supplierId: number) => suppliers.find(s => s.id === supplierId)?.name ?? '—';
+  const getSupplierName = (supplierId: Id) => suppliers.find(s => s.id === supplierId)?.name ?? '—';
 
   const handleStatusChange = async (newStatus: 'En préparation' | 'Livré' | 'En attente' | 'Annulé') => {
     if (!selectedOrder) return;

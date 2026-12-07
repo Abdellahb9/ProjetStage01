@@ -67,7 +67,7 @@ const baseTheme = {
       fontSize: '0.875rem',
     },
     button: {
-      textTransform: 'none',
+      textTransform: 'none' as const,
       fontWeight: 600,
     },
   },

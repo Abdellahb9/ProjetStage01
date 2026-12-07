@@ -32,7 +32,7 @@ import {
   Search as SearchIcon,
 } from '@mui/icons-material';
 import { productAPI, supplierAPI, updateSupplierProductsCount } from '../utils/api';
-import type { ProductData as Product, SupplierData as Supplier } from '../utils/api';
+import type { Id, ProductData as Product, SupplierData as Supplier } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function Products() {
@@ -164,7 +164,7 @@ export default function Products() {
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: Id) => {
     if (window.confirm('Are you sure you want to delete this product?')) {
       try {
         const productToDelete = products.find(p => p.id === id);

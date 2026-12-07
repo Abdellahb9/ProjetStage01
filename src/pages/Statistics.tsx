@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   Box,
   Grid,
@@ -14,7 +14,6 @@ import {
   CardContent,
   Chip,
   Divider,
-  useTheme,
 } from '@mui/material';
 import {
   BarChart,
@@ -23,7 +22,7 @@ import {
   DoughnutChart,
 } from '../components/charts';
 import { ChartThemeProvider } from '../components/charts/ChartThemeProvider';
-import { useGetProductsQuery, useGetSuppliersQuery, useGetOrdersQuery, useGetMovementsQuery } from '../store/api';
+import { useGetProductsQuery, useGetSuppliersQuery, useGetOrdersQuery } from '../store/api';
 import dayjs from 'dayjs';
 
 interface TabPanelProps {
@@ -49,7 +48,6 @@ function TabPanel(props: TabPanelProps) {
 }
 
 export default function Statistics() {
-  const theme = useTheme();
   const [tabValue, setTabValue] = useState(0);
   const [selectedPeriod, setSelectedPeriod] = useState<'3months' | '6months' | '12months'>('6months');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -57,9 +55,8 @@ export default function Statistics() {
   const { data: products = [] } = useGetProductsQuery();
   const { data: suppliers = [] } = useGetSuppliersQuery();
   const { data: orders = [] } = useGetOrdersQuery();
-  const { data: movements = [] } = useGetMovementsQuery();
 
-  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+  const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
   };
 
@@ -172,7 +169,7 @@ export default function Statistics() {
         {/* Filters */}
         <Paper sx={{ p: 2, mb: 3 }}>
           <Grid container spacing={2} alignItems="center">
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <FormControl fullWidth size="small">
                 <InputLabel>Time Period</InputLabel>
                 <Select
@@ -186,7 +183,7 @@ export default function Statistics() {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <FormControl fullWidth size="small">
                 <InputLabel>Category</InputLabel>
                 <Select
@@ -201,7 +198,7 @@ export default function Statistics() {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Box display="flex" gap={1} flexWrap="wrap">
                 <Chip label={`Total Products: ${products.length}`} color="primary" variant="outlined" />
                 <Chip label={`Total Suppliers: ${suppliers.length}`} color="secondary" variant="outlined" />
@@ -227,28 +224,28 @@ export default function Statistics() {
           {/* Overview Tab */}
           <TabPanel value={tabValue} index={0}>
             <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <PieChart
                   data={getCategoryData()}
                   title="Product Distribution by Category"
                   size={300}
                 />
               </Grid>
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <DoughnutChart
                   data={getStockLevelData()}
                   title="Inventory Status Overview"
                   size={300}
                 />
               </Grid>
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <BarChart
                   data={getPriceRangeData()}
                   title="Products by Price Range"
                   height={250}
                 />
               </Grid>
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <BarChart
                   data={getSupplierRatingData()}
                   title="Supplier Ratings Comparison"
@@ -262,28 +259,28 @@ export default function Statistics() {
           {/* Products Analysis Tab */}
           <TabPanel value={tabValue} index={1}>
             <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <BarChart
                   data={getTopProducts()}
                   title="Top Products by Value"
                   height={300}
                 />
               </Grid>
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <PieChart
                   data={getCategoryData()}
                   title="Category Distribution"
                   size={300}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <Card>
                   <CardContent>
                     <Typography variant="h6" gutterBottom>
                       Product Statistics Summary
                     </Typography>
                     <Grid container spacing={2}>
-                      <Grid item xs={6} md={3}>
+                      <Grid size={{ xs: 6, md: 3 }}>
                         <Box textAlign="center">
                           <Typography variant="h4" color="primary">
                             {products.length}
@@ -293,7 +290,7 @@ export default function Statistics() {
                           </Typography>
                         </Box>
                       </Grid>
-                      <Grid item xs={6} md={3}>
+                      <Grid size={{ xs: 6, md: 3 }}>
                         <Box textAlign="center">
                           <Typography variant="h4" color="success.main">
                             {products.filter(p => p.quantity > 0).length}
@@ -303,7 +300,7 @@ export default function Statistics() {
                           </Typography>
                         </Box>
                       </Grid>
-                      <Grid item xs={6} md={3}>
+                      <Grid size={{ xs: 6, md: 3 }}>
                         <Box textAlign="center">
                           <Typography variant="h4" color="warning.main">
                             {products.filter(p => p.quantity < 20 && p.quantity > 0).length}
@@ -313,7 +310,7 @@ export default function Statistics() {
                           </Typography>
                         </Box>
                       </Grid>
-                      <Grid item xs={6} md={3}>
+                      <Grid size={{ xs: 6, md: 3 }}>
                         <Box textAlign="center">
                           <Typography variant="h4" color="error.main">
                             {products.filter(p => p.quantity === 0).length}
@@ -333,14 +330,14 @@ export default function Statistics() {
           {/* Supplier Performance Tab */}
           <TabPanel value={tabValue} index={2}>
             <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <BarChart
                   data={getSupplierPerformanceData()}
                   title="Supplier Performance by Product Count"
                   height={300}
                 />
               </Grid>
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <BarChart
                   data={getSupplierRatingData()}
                   title="Supplier Rating Comparison"
@@ -348,7 +345,7 @@ export default function Statistics() {
                   maxValue={5}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <Card>
                   <CardContent>
                     <Typography variant="h6" gutterBottom>
@@ -356,7 +353,7 @@ export default function Statistics() {
                     </Typography>
                     <Grid container spacing={2}>
                       {suppliers.map(supplier => (
-                        <Grid item xs={12} sm={6} md={4} key={supplier.id}>
+                        <Grid size={{ xs: 12, sm: 6, md: 4 }} key={supplier.id}>
                           <Paper sx={{ p: 2, textAlign: 'center' }}>
                             <Typography variant="h6" gutterBottom>
                               {supplier.name}
@@ -384,28 +381,28 @@ export default function Statistics() {
           {/* Trends & Comparisons Tab */}
           <TabPanel value={tabValue} index={3}>
             <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <LineChart
                   data={getMonthlyTrendData()}
                   title={`Sales Trend - ${selectedPeriod === '3months' ? 'Last 3 Months' : selectedPeriod === '6months' ? 'Last 6 Months' : 'Last 12 Months'}`}
                   height={300}
                 />
               </Grid>
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <DoughnutChart
                   data={getStockLevelData()}
                   title="Current Stock Distribution"
                   size={300}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <Card>
                   <CardContent>
                     <Typography variant="h6" gutterBottom>
                       Trend Analysis Summary
                     </Typography>
                     <Grid container spacing={3}>
-                      <Grid item xs={12} md={4}>
+                      <Grid size={{ xs: 12, md: 4 }}>
                         <Box textAlign="center">
                           <Typography variant="h5" color="primary">
                             ↗️ +{Math.round(((getMonthlyTrendData()[getMonthlyTrendData().length - 1]?.value || 0) / (getMonthlyTrendData()[0]?.value || 1) - 1) * 100)}%
@@ -415,7 +412,7 @@ export default function Statistics() {
                           </Typography>
                         </Box>
                       </Grid>
-                      <Grid item xs={12} md={4}>
+                      <Grid size={{ xs: 12, md: 4 }}>
                         <Box textAlign="center">
                           <Typography variant="h5" color="success.main">
                             {getMonthlyTrendData().reduce((sum, item) => sum + item.value, 0)}
@@ -425,7 +422,7 @@ export default function Statistics() {
                           </Typography>
                         </Box>
                       </Grid>
-                      <Grid item xs={12} md={4}>
+                      <Grid size={{ xs: 12, md: 4 }}>
                         <Box textAlign="center">
                           <Typography variant="h5" color="info.main">
                             {Math.round(getMonthlyTrendData().reduce((sum, item) => sum + item.value, 0) / getMonthlyTrendData().length)}

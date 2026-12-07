@@ -29,6 +29,7 @@ import {
 import { useGetSuppliersQuery, useCreateSupplierMutation, useUpdateSupplierMutation, useDeleteSupplierMutation, useGetProductsQuery } from '../store/api';
 import { useAuth } from '../contexts/AuthContext';
 import { calculateSupplierProductsCount } from '../utils/api';
+import type { Id } from '../utils/api';
 
 const statusColors: Record<string, 'default' | 'success' | 'warning' | 'error'> = {
   Actif: 'success',
@@ -43,7 +44,7 @@ export default function Suppliers() {
   const [createSupplier, { isLoading: isCreating }] = useCreateSupplierMutation();
   const [updateSupplier, { isLoading: isUpdating }] = useUpdateSupplierMutation();
   const [deleteSupplier, { isLoading: isDeleting }] = useDeleteSupplierMutation();
-  const [selectedSupplierId, setSelectedSupplierId] = useState<number | null>(null);
+  const [selectedSupplierId, setSelectedSupplierId] = useState<Id | null>(null);
   const [openCreate, setOpenCreate] = useState(false);
   const [form, setForm] = useState({
     name: '',
@@ -76,7 +77,7 @@ export default function Suppliers() {
 
   const isAdmin = user?.role === 'admin';
 
-  const handleStatusChange = async (supplierId: number, newStatus: 'Actif' | 'Surveillance' | 'Suspendu') => {
+  const handleStatusChange = async (supplierId: Id, newStatus: 'Actif' | 'Surveillance' | 'Suspendu') => {
     try {
       await updateSupplier({ id: supplierId, supplier: { status: newStatus } }).unwrap();
       setSnackbar({ open: true, message: 'Statut fournisseur mis à jour.', severity: 'success' });
@@ -98,7 +99,7 @@ export default function Suppliers() {
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: Id) => {
     try {
       await deleteSupplier(id).unwrap();
       if (selectedSupplierId === id) setSelectedSupplierId(null);
@@ -234,7 +235,7 @@ export default function Suppliers() {
                           labelId={`status-${supplier.id}`}
                           label="Statut"
                           value={supplier.status}
-                          onChange={(e) => handleStatusChange(supplier.id, e.target.value as 'Actif' | 'Surveillance' | 'Inactif')}
+                          onChange={(e) => handleStatusChange(supplier.id, e.target.value as 'Actif' | 'Surveillance' | 'Suspendu')}
                           disabled={isUpdating}
                         >
                           <MenuItem value="Actif">Actif</MenuItem>

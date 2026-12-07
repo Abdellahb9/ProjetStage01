@@ -72,9 +72,13 @@ export default function Signup() {
     });
   };
 
-  const getPasswordStrength = () => {
+  const getPasswordStrength = (): {
+    color: 'inherit' | 'error' | 'warning' | 'info' | 'success';
+    text: string;
+  } => {
     const { password } = formData;
-    if (password.length === 0) return { color: 'default', text: '' };
+    // Only rendered when a password is typed, so this branch is never shown.
+    if (password.length === 0) return { color: 'inherit', text: '' };
     if (password.length < 6) return { color: 'error', text: 'Too short' };
     if (password.length < 8) return { color: 'warning', text: 'Weak' };
     if (password.length < 10) return { color: 'info', text: 'Good' };
@@ -120,7 +124,7 @@ export default function Signup() {
 
         <Box component="form" onSubmit={handleSubmit}>
           <Grid container spacing={2}>
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <TextField
                 fullWidth
                 label="Username"
@@ -138,7 +142,7 @@ export default function Signup() {
               />
             </Grid>
 
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <TextField
                 fullWidth
                 label="Email"
@@ -157,7 +161,7 @@ export default function Signup() {
               />
             </Grid>
 
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <TextField
                 fullWidth
                 label="Password"
@@ -194,7 +198,7 @@ export default function Signup() {
               )}
             </Grid>
 
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <TextField
                 fullWidth
                 label="Confirm Password"
