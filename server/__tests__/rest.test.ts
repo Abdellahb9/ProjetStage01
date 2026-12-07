@@ -71,12 +71,12 @@ describe('REST API (json-server compatible)', () => {
     expect((await call(store, 'GET', '/api/products/99')).status).toBe(404);
   });
 
-  it('creates a record with a new 4-character id and status 201', async () => {
-    const response = await call(store, 'POST', '/api/products', { name: 'Keyboard', supplierId: '2' });
+  it('creates a record with a new id and status 201', async () => {
+    const response = await call(store, 'POST', '/api/products', { id: '1', name: 'Keyboard', supplierId: '2' });
     expect(response.status).toBe(201);
     const created = (await response.json()) as Item;
     expect(created).toMatchObject({ name: 'Keyboard', supplierId: '2' });
-    expect(created.id).toMatch(/^[0-9a-f]{4}$/);
+    expect(created.id).toMatch(/^[\w-]{11}$/);
     expect(await list(store, 'products')).toContainEqual(created);
   });
 

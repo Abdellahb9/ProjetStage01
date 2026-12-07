@@ -42,10 +42,10 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 
 const matches = (item: Item, id: string) => String(item.id) === id;
 
-/** Same id shape as json-server: 4 hex characters, unique within the collection. */
+/** Same id shape as json-server 1.0: 8 random bytes in base64url, unique within the collection. */
 function newId(items: Item[]): string {
   for (;;) {
-    const id = randomBytes(2).toString('hex');
+    const id = randomBytes(8).toString('base64url');
     if (!items.some((item) => matches(item, id))) return id;
   }
 }
@@ -114,7 +114,8 @@ export async function handleApiRequest(request: Request, store: CollectionStore)
     if (method === 'POST') {
       let created: Item | undefined;
       await store.update(collection, (items) => {
-        created = { id: newId(items), ...body } as Item;
+        // Like json-server, the generated id wins over any id in the body.
+        created = { ...body, id: newId(items) };
         return [...items, created];
       });
       return json(created, 201);
