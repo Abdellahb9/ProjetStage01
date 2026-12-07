@@ -1,340 +1,277 @@
-import { useState, useEffect, useCallback } from 'react';
+import type { ReactNode } from 'react';
 import {
+  Alert,
   Box,
-  Grid,
-  Card,
-  CardContent,
-  Typography,
-  Paper,
+  Button,
   List,
   ListItem,
-  ListItemText,
-  ListItemIcon,
-  Chip,
-  LinearProgress,
-  Avatar,
-  useTheme,
   ListItemButton,
-  Stack,
-  Divider,
-  Tooltip,
-  Badge,
+  ListItemText,
+  Typography,
 } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
+import SouthWest from '@mui/icons-material/SouthWest';
+import NorthEast from '@mui/icons-material/NorthEast';
+import { useAuth } from '../contexts/useAuth';
+import { useGetMovementsQuery, useGetOrdersQuery, useGetProductsQuery, useGetSuppliersQuery } from '../store/api';
+import { transformOrderData } from '../utils/api';
+import { formatCurrency, formatDate, formatNumber, formatPercent } from '../utils/format';
 import {
-  TrendingUp,
-  Inventory,
-  People,
-  AttachMoney,
-  Star,
-  ShoppingCart,
-  Category,
-  Assessment,
-} from '@mui/icons-material';
-import dayjs from 'dayjs';
-import { productAPI, supplierAPI, orderAPI, movementAPI } from '../utils/api';
-import type { ProductData, SupplierData, OrderData, InventoryMovement } from '../utils/api';
-import { motion } from 'framer-motion';
+  isOpenOrder,
+  productsToReorder,
+  stockSummary,
+  unitsOnOpenOrders,
+  visibleOrders,
+} from '../utils/stats';
+import { EmptyState, LoadingState, PageHeader, Panel, StatCard, StatusChip, StockGauge } from '../components/ui';
+import { fontMono } from '../theme';
 
-const StatCard = ({ title, value, subtitle, icon, color }: {
-  title: string;
-  value: string | number;
-  subtitle?: string;
-  icon: React.ReactNode;
-  color: string;
-}) => {
-  const theme = useTheme();
+const REORDER_LIST_SIZE = 6;
+const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n > 1 ? many : one}`;
+
+/** One row of a dashboard list that leads to the matching page. */
+function LinkRow({ to, children, end }: { to: string; children: ReactNode; end?: ReactNode }) {
   return (
-    <motion.div whileHover={{ translateY: -5, boxShadow: theme.shadows[2] }}>
-      <Card className="h-full">
-        <CardContent>
-          <Box className="flex items-center justify-between">
-            <Box>
-              <Typography variant="overline" fontWeight={700} letterSpacing={0.5} color="text.secondary">
-                {title}
-              </Typography>
-              <Stack direction="row" alignItems="baseline" spacing={1}>
-                <Typography variant="h3" fontWeight={700} sx={{ color }}>
-                  {value}
-                </Typography>
-                {subtitle && (
-                  <Typography variant="subtitle2" color="text.secondary" fontWeight={600}>
-                    {subtitle}
-                  </Typography>
-                )}
-              </Stack>
-            </Box>
-            <Avatar sx={{ bgcolor: color, color: 'white', width: 60, height: 60, boxShadow: theme.shadows[3] }}>
-              {icon}
-            </Avatar>
-          </Box>
-          <Divider sx={{ my: 2 }} />
-          <Stack direction="row" alignItems="center" justifyContent="space-between">
-            <Typography variant="body2" color="text.secondary">
-              Updated moments ago
-            </Typography>
-            <Badge variant="dot" color="success">
-              <Box width={10} height={10} borderRadius="50%" bgcolor="success.main" />
-            </Badge>
-          </Stack>
-        </CardContent>
-      </Card>
-    </motion.div>
+    <ListItem disablePadding divider sx={{ '&:last-child': { borderBottom: 0 } }}>
+      <ListItemButton
+        component={RouterLink}
+        to={to}
+        sx={{ px: 2.5, py: 1.25, gap: 2, borderRadius: 0, flexWrap: 'wrap' }}
+      >
+        <Box sx={{ flex: '1 1 12rem', minWidth: 0 }}>{children}</Box>
+        {end}
+      </ListItemButton>
+    </ListItem>
   );
-};
+}
 
 export default function Dashboard() {
-  const [products, setProducts] = useState<ProductData[]>([]);
-  const [suppliers, setSuppliers] = useState<SupplierData[]>([]);
-  const [orders, setOrders] = useState<OrderData[]>([]);
-  const [movements, setMovements] = useState<InventoryMovement[]>([]);
-  const [loading, setLoading] = useState(true);
-  const theme = useTheme();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
 
-  const fetchData = useCallback(async () => {
-    try {
-      const [productsData, suppliersData, ordersData, movementsData] = await Promise.all([
-        productAPI.getAll(),
-        supplierAPI.getAll(),
-        orderAPI.getAll(),
-        movementAPI.getAll(),
-      ]);
-      setProducts(productsData);
-      setSuppliers(suppliersData);
-      setOrders(ordersData);
-      setMovements(movementsData);
-    } catch (error) {
-      console.error('Error fetching dashboard data:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const products = useGetProductsQuery();
+  const orders = useGetOrdersQuery();
+  const movements = useGetMovementsQuery();
+  // Only admins can open the suppliers page, so only they get the supplier panel.
+  const suppliers = useGetSuppliersQuery(undefined, { skip: !isAdmin });
+  const queries = [products, orders, movements, suppliers];
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  if (loading) {
-    return <LinearProgress />;
+  if (queries.some((q) => q.isLoading)) {
+    return <LoadingState label="Chargement du tableau de bord…" />;
   }
 
-  const totalProducts = products.length;
-  const totalSuppliers = suppliers.length;
-  const totalValue = (products ?? []).reduce((sum, product) => sum + (product?.price ?? 0) * (product?.quantity ?? 0), 0);
-  const lowStockProducts = products.filter(product => product.quantity <= product.reorderPoint).length;
-  const pendingOrders = orders.filter(order => order.status !== 'Livré').length;
-  const incomingStock = (orders ?? [])
-    .filter(order => order && order.status !== 'Annulé')
-    .reduce((sum, order) => sum + (order.items ?? []).reduce((itemSum, item) => itemSum + (item?.quantity ?? 0), 0), 0);
-  const latestMovements = movements.slice(0, 5);
-
-  const recentProducts = products.slice(0, 5);
-  const topSuppliers = [...suppliers]
-    .sort((a, b) => Number(b?.rating ?? 0) - Number(a?.rating ?? 0))
-    .slice(0, 3);
+  const productList = products.data ?? [];
+  const summary = stockSummary(productList);
+  const toReorder = productsToReorder(productList);
+  const myOrders = visibleOrders(orders.data ?? [], user).map((order) => transformOrderData(order, productList));
+  const openOrders = myOrders.filter(isOpenOrder);
+  const recentOrders = [...myOrders].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 5);
+  const productName = new Map(productList.map((p) => [String(p.id), p.name]));
+  const recentMovements = [...(movements.data ?? [])]
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+    .slice(0, 5);
+  const topSuppliers = [...(suppliers.data ?? [])].sort((a, b) => Number(b.rating) - Number(a.rating)).slice(0, 3);
+  const healthyRatio = summary.total > 0 ? summary.healthy / summary.total : null;
+  const toReorderCount = summary.low + summary.out;
 
   return (
-    <Box display="flex" flexDirection="column" gap={6}>
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} alignItems={{ xs: 'flex-start', md: 'center' }} justifyContent="space-between">
-        <Box>
-          <Typography variant="overline" color="primary.main" fontWeight={700} letterSpacing={1.5}>
-            Overview
-          </Typography>
-          <Typography variant="h3" fontWeight={700} mt={1}>
-            Dashboard
-          </Typography>
-          <Typography variant="body1" color="text.secondary" mt={1.5} maxWidth="sm">
-            Monitor inventory health, supplier performance, and revenue metrics in real time.
-          </Typography>
-        </Box>
-        <Paper elevation={0} sx={{ p: 3, borderRadius: 4, boxShadow: 'soft' }}>
-          <Stack spacing={1}>
-            <Typography variant="subtitle2" color="text.secondary">
-              Inventory Health Index
-            </Typography>
-            <Typography variant="h4" fontWeight={700} color="primary.main">
-              92%
-            </Typography>
-            <Typography variant="body2" color="success.main" fontWeight={600}>
-              +6.4% vs last week
-            </Typography>
-          </Stack>
-        </Paper>
-      </Stack>
+    <>
+      <PageHeader title="Tableau de bord" description="Ce qu’il faut recommander, et où en sont les commandes." />
 
-      <Grid container spacing={3}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard
-            title="Total Products"
-            value={totalProducts}
-            subtitle="Active SKUs"
-            icon={<Inventory sx={{ fontSize: 30 }} />}
-            color={theme.palette.primary.main}
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard
-            title="Total Suppliers"
-            value={totalSuppliers}
-            subtitle="Global partners"
-            icon={<People sx={{ fontSize: 30 }} />}
-            color="#2e7d32"
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard
-            title="Inventory Value"
-            value={`€${totalValue.toLocaleString()}`}
-            subtitle="Current stock"
-            icon={<AttachMoney sx={{ fontSize: 30 }} />}
-            color="#ed6c02"
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard
-            title="Low Stock"
-            value={lowStockProducts}
-            subtitle="Below threshold"
-            icon={<TrendingUp sx={{ fontSize: 30 }} />}
-            color="#d32f2f"
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard
-            title="Active Orders"
-            value={pendingOrders}
-            subtitle="Awaiting delivery"
-            icon={<Assessment sx={{ fontSize: 30 }} />}
-            color="#0288d1"
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard
-            title="Incoming Units"
-            value={incomingStock}
-            subtitle="On purchase orders"
-            icon={<ShoppingCart sx={{ fontSize: 30 }} />}
-            color="#7b1fa2"
-          />
-        </Grid>
-      </Grid>
+      {queries.some((q) => q.isError) && (
+        <Alert
+          severity="error"
+          sx={{ mb: 3 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => queries.forEach((q) => q.isError && q.refetch())}>
+              Réessayer
+            </Button>
+          }
+        >
+          Une partie des données n’a pas pu être chargée.
+        </Alert>
+      )}
 
-      <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper elevation={0} sx={{ p: 4, borderRadius: 4, boxShadow: 'large', height: '100%' }}>
-            <Stack direction="row" spacing={2} alignItems="center" mb={3}>
-              <Avatar sx={{ bgcolor: 'primary.light', color: 'primary.dark', width: 48, height: 48 }}>
-                <ShoppingCart />
-              </Avatar>
-              <Box>
-                <Typography variant="h6" fontWeight={700}>
-                  Recent Products
+      <Box
+        component="section"
+        aria-label="Chiffres clés"
+        sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 2, mb: 3 }}
+      >
+        <StatCard
+          label="Produits au-dessus du seuil"
+          value={formatPercent(healthyRatio)}
+          hint={`${formatNumber(summary.healthy)} sur ${plural(summary.total, 'produit', 'produits')}`}
+        />
+        <StatCard
+          label="À recommander"
+          value={formatNumber(toReorderCount)}
+          tone={toReorderCount > 0 ? 'warning' : 'success'}
+          hint={summary.out > 0 ? `dont ${formatNumber(summary.out)} en rupture` : 'Aucune rupture'}
+        />
+        <StatCard label="Valeur du stock" value={formatCurrency(summary.value, { whole: true })} hint="Prix × quantité en stock" />
+        <StatCard
+          label={isAdmin ? 'Commandes en cours' : 'Mes commandes en cours'}
+          value={formatNumber(openOrders.length)}
+          hint={`${plural(unitsOnOpenOrders(myOrders), 'unité attendue', 'unités attendues')}`}
+        />
+      </Box>
+
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 7fr) minmax(0, 5fr)' }, gap: 2, alignItems: 'start' }}>
+        <Panel
+          title="À recommander"
+          description="Produits au niveau de leur seuil de réapprovisionnement ou en dessous, les plus urgents d’abord."
+          action={
+            <Button component={RouterLink} to="/app/products" size="small">
+              Voir les produits
+            </Button>
+          }
+          flush
+        >
+          {toReorder.length === 0 ? (
+            <EmptyState title="Rien à recommander" description="Tous les produits sont au-dessus de leur seuil." />
+          ) : (
+            <>
+              <List disablePadding>
+                {toReorder.slice(0, REORDER_LIST_SIZE).map((product) => (
+                  <LinkRow
+                    key={product.id}
+                    to={`/app/products?q=${encodeURIComponent(product.name)}`}
+                    end={<StockGauge quantity={product.quantity} reorderPoint={product.reorderPoint} />}
+                  >
+                    <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{product.name}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {product.category}
+                    </Typography>
+                  </LinkRow>
+                ))}
+              </List>
+              {toReorder.length > REORDER_LIST_SIZE && (
+                <Typography variant="body2" color="text.secondary" sx={{ px: 2.5, py: 1.5 }}>
+                  Et {plural(toReorder.length - REORDER_LIST_SIZE, 'autre produit', 'autres produits')}.
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Latest items added across categories
-                </Typography>
-              </Box>
-            </Stack>
-            <List>
-              {recentProducts.map((product, index) => (
-                <ListItem key={product.id} disableGutters divider={index < recentProducts.length - 1} sx={{ py: 1.5 }}>
-                  <ListItemButton sx={{ borderRadius: 3 }}>
-                    <ListItemIcon sx={{ minWidth: 48 }}>
-                      <Avatar variant="rounded" sx={{ bgcolor: 'primary.light', color: 'primary.dark' }}>
-                        <Category />
-                      </Avatar>
-                    </ListItemIcon>
+              )}
+            </>
+          )}
+        </Panel>
+
+        <Panel
+          title="Derniers mouvements"
+          action={
+            <Button component={RouterLink} to="/app/movements" size="small">
+              Tout voir
+            </Button>
+          }
+          flush
+        >
+          {recentMovements.length === 0 ? (
+            <EmptyState title="Aucun mouvement" description="Les entrées et sorties de stock apparaîtront ici." />
+          ) : (
+            <List disablePadding>
+              {recentMovements.map((movement) => {
+                const isIn = movement.type === 'IN';
+                return (
+                  <ListItem
+                    key={movement.id}
+                    divider
+                    sx={{ px: 2.5, py: 1.25, gap: 1.5, alignItems: 'flex-start', '&:last-child': { borderBottom: 0 } }}
+                  >
+                    <Box
+                      aria-hidden
+                      sx={{ display: 'flex', mt: 0.25, color: isIn ? 'success.main' : 'text.secondary' }}
+                    >
+                      {isIn ? <SouthWest fontSize="small" /> : <NorthEast fontSize="small" />}
+                    </Box>
                     <ListItemText
-                      primaryTypographyProps={{ fontWeight: 600 }}
-                      primary={product.name}
-                      secondary={`€${product.price} • Qty ${product.quantity}`}
+                      sx={{ my: 0 }}
+                      primary={productName.get(String(movement.productId)) ?? `Produit ${movement.productId}`}
+                      secondary={`${isIn ? 'Entrée' : 'Sortie'} de ${plural(Number(movement.quantity), 'unité', 'unités')}, le ${formatDate(movement.date)}`}
+                      slotProps={{ primary: { sx: { fontWeight: 500 } } }}
                     />
-                    <Chip label={product.category} size="small" color="primary" sx={{ borderRadius: 2 }} />
-                  </ListItemButton>
-                </ListItem>
+                  </ListItem>
+                );
+              })}
+            </List>
+          )}
+        </Panel>
+
+        <Panel
+          title={isAdmin ? 'Commandes récentes' : 'Mes commandes récentes'}
+          action={
+            <Button component={RouterLink} to="/app/orders" size="small">
+              {isAdmin ? 'Toutes les commandes' : 'Mes commandes'}
+            </Button>
+          }
+          flush
+          sx={{ gridColumn: isAdmin ? undefined : { md: '1 / -1' } }}
+        >
+          {recentOrders.length === 0 ? (
+            <EmptyState
+              title="Aucune commande"
+              description={isAdmin ? 'Les commandes passées par les utilisateurs apparaîtront ici.' : 'Vos commandes apparaîtront ici.'}
+              action={
+                isAdmin ? undefined : (
+                  <Button component={RouterLink} to="/app/orders" variant="outlined">
+                    Passer une commande
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <List disablePadding>
+              {recentOrders.map((order) => (
+                <LinkRow
+                  key={order.id}
+                  to={`/app/orders?commande=${encodeURIComponent(String(order.id))}`}
+                  end={<StatusChip status={order.status} />}
+                >
+                  <Typography sx={{ fontFamily: fontMono, fontSize: '0.875rem', overflowWrap: 'anywhere' }}>
+                    {order.orderNumber}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {formatCurrency(order.totalAmount)}, le {formatDate(order.createdAt)}
+                  </Typography>
+                </LinkRow>
               ))}
             </List>
-          </Paper>
-        </Grid>
+          )}
+        </Panel>
 
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper elevation={0} sx={{ p: 4, borderRadius: 4, boxShadow: 'large', height: '100%' }}>
-            <Stack direction="row" spacing={2} alignItems="center" mb={3}>
-              <Avatar sx={{ bgcolor: '#fff1c9', color: '#b26a00', width: 48, height: 48 }}>
-                <Assessment />
-              </Avatar>
-              <Box>
-                <Typography variant="h6" fontWeight={700}>
-                  Top Rated Suppliers
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Partners with highest quality and reliability
-                </Typography>
-              </Box>
-            </Stack>
-            <List>
-              {topSuppliers.map((supplier, index) => (
-                <ListItem key={supplier.id} disableGutters divider={index < topSuppliers.length - 1} sx={{ py: 1.5 }}>
-                  <ListItemButton sx={{ borderRadius: 3 }}>
-                    <ListItemIcon sx={{ minWidth: 48 }}>
-                      <Avatar variant="rounded" sx={{ bgcolor: '#fff1c9', color: '#b26a00' }}>
-                        <Star />
-                      </Avatar>
-                    </ListItemIcon>
-                    <ListItemText
-                      primaryTypographyProps={{ fontWeight: 600 }}
-                      primary={supplier.name}
-                      secondary={`${supplier?.productsCount ?? 0} products supplied`}
-                    />
-                    <Stack direction="row" alignItems="center" spacing={1.5}>
-                      <Typography variant="subtitle1" fontWeight={700}>
-                        {Number(supplier?.rating ?? 0).toFixed(1)}
+        {isAdmin && (
+          <Panel
+            title="Fournisseurs les mieux notés"
+            action={
+              <Button component={RouterLink} to="/app/suppliers" size="small">
+                Fournisseurs
+              </Button>
+            }
+            flush
+          >
+            {topSuppliers.length === 0 ? (
+              <EmptyState title="Aucun fournisseur" />
+            ) : (
+              <List disablePadding>
+                {topSuppliers.map((supplier) => (
+                  <LinkRow
+                    key={supplier.id}
+                    to={`/app/suppliers?fournisseur=${encodeURIComponent(String(supplier.id))}`}
+                    end={
+                      <Typography sx={{ fontWeight: 500, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                        {Number(supplier.rating).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / 5
                       </Typography>
-                      <Tooltip title="Supplier rating">
-                        <Star sx={{ fontSize: 18, color: '#f6ad55' }} />
-                      </Tooltip>
-                    </Stack>
-                  </ListItemButton>
-                </ListItem>
-              ))}
-            </List>
-          </Paper>
-        </Grid>
-
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper elevation={0} sx={{ p: 4, borderRadius: 4, boxShadow: 'large', height: '100%' }}>
-            <Stack direction="row" spacing={2} alignItems="center" mb={3}>
-              <Avatar sx={{ bgcolor: '#e8f5e9', color: '#2e7d32', width: 48, height: 48 }}>
-                <TrendingUp />
-              </Avatar>
-              <Box>
-                <Typography variant="h6" fontWeight={700}>
-                  Latest Movements
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Recent stock entries and exits
-                </Typography>
-              </Box>
-            </Stack>
-            <List>
-              {latestMovements.map((movement, index) => (
-                <ListItem key={movement.id} disableGutters divider={index < latestMovements.length - 1} sx={{ py: 1.5 }}>
-                  <ListItemIcon sx={{ minWidth: 48 }}>
-                    <Avatar sx={{ bgcolor: movement.type === 'IN' ? '#e8f5e9' : '#ffebee', color: movement.type === 'IN' ? '#2e7d32' : '#c62828' }}>
-                      {movement.type === 'IN' ? <TrendingUp /> : <Assessment />}
-                    </Avatar>
-                  </ListItemIcon>
-                  <ListItemText
-                    primaryTypographyProps={{ fontWeight: 600 }}
-                    primary={`Movement ${movement.reference}`}
-                    secondary={`${movement.quantity} units • ${dayjs(movement.date).format('DD MMM YYYY')}`}
-                  />
-                  <Chip label={movement.type === 'IN' ? 'Entry' : 'Exit'} color={movement.type === 'IN' ? 'success' : 'error'} size="small" sx={{ borderRadius: 2 }} />
-                </ListItem>
-              ))}
-            </List>
-          </Paper>
-        </Grid>
-      </Grid>
-    </Box>
+                    }
+                  >
+                    <Typography sx={{ fontWeight: 500 }}>{supplier.name}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {plural(Number(supplier.productsCount) || 0, 'produit', 'produits')}, livraison en{' '}
+                      {plural(Number(supplier.leadTime) || 0, 'jour', 'jours')}
+                    </Typography>
+                  </LinkRow>
+                ))}
+              </List>
+            )}
+          </Panel>
+        )}
+      </Box>
+    </>
   );
 }

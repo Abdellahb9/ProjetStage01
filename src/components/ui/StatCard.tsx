@@ -28,7 +28,7 @@ export default function StatCard({ label, value, hint, tone = 'default' }: StatC
         <Typography
           component="p"
           variant="h2"
-          sx={{ mt: 0.5, color: TONE_COLOR[tone], fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}
+          sx={{ mt: 0.5, color: TONE_COLOR[tone], overflowWrap: 'anywhere' }}
         >
           {value}
         </Typography>

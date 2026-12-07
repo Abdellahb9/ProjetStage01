@@ -13,6 +13,12 @@ const wholeCurrencyFormat = new Intl.NumberFormat(LOCALE, {
   maximumFractionDigits: 0,
 });
 const numberFormat = new Intl.NumberFormat(LOCALE);
+const compactCurrencyFormat = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: 'EUR',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
 const percentFormat = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 });
 const signedPercentFormat = new Intl.NumberFormat(LOCALE, {
   style: 'percent',
@@ -39,6 +45,12 @@ export function formatCurrency(value: unknown, options: { whole?: boolean } = {}
   const number = toNumber(value);
   if (number === null) return EMPTY;
   return (options.whole ? wholeCurrencyFormat : currencyFormat).format(number);
+}
+
+/** For axis ticks: 1500 -> "1,5 k €", 500 -> "500 €". */
+export function formatCompactCurrency(value: unknown): string {
+  const number = toNumber(value);
+  return number === null ? EMPTY : compactCurrencyFormat.format(number);
 }
 
 /** 1216 -> "1 216". */

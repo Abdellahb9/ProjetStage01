@@ -42,7 +42,7 @@ export default function Panel({ title, description, action, children, headingLev
             </Typography>
           )}
         </Box>
-        {action}
+        {action && <Box sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>{action}</Box>}
       </Box>
       <Box sx={flush ? undefined : { p: 2.5 }}>{children}</Box>
     </Card>

@@ -1,4 +1,5 @@
 import {
+  formatCompactCurrency,
   formatCurrency,
   formatDate,
   formatMonth,
@@ -16,6 +17,11 @@ describe('format (fr-FR)', () => {
     expect(plain(formatCurrency(1216))).toBe('1 216,00 €');
     expect(plain(formatCurrency('30'))).toBe('30,00 €');
     expect(plain(formatCurrency(8046.4, { whole: true }))).toBe('8 046 €');
+  });
+
+  it('formats compact prices for axis ticks', () => {
+    expect(plain(formatCompactCurrency(500))).toBe('500 €');
+    expect(plain(formatCompactCurrency(1500))).toBe('1,5 k €');
   });
 
   it('formats plain numbers and percentages', () => {

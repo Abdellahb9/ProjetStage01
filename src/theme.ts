@@ -14,6 +14,16 @@ import type {} from '@mui/material/themeCssVarsAugmentation';
 export const fontSans = '"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 export const fontMono = '"IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace';
 
+/** Chart colors: a series step and the chart chrome, separate from the UI accent. */
+declare module '@mui/material/styles' {
+  interface Palette {
+    chart: { series: string; grid: string; axis: string };
+  }
+  interface PaletteOptions {
+    chart?: { series: string; grid: string; axis: string };
+  }
+}
+
 /** Attribute on <html> that selects the scheme; index.html sets it early to avoid a flash. */
 export const COLOR_SCHEME_ATTRIBUTE = 'data-mui-color-scheme';
 
@@ -31,6 +41,9 @@ export const theme = createTheme({
         background: { default: '#F4F6F8', paper: '#FFFFFF' },
         text: { primary: '#1C2433', secondary: '#4A5568' },
         divider: '#DDE2E8',
+        // Series step validated with the dataviz checks (lightness band, chroma, 3:1 on paper);
+        // the brand indigo itself is too dark for a chart mark.
+        chart: { series: '#4553C4', grid: '#E9ECF1', axis: '#B8C0CC' },
       },
     },
     dark: {
@@ -44,6 +57,7 @@ export const theme = createTheme({
         background: { default: '#12161F', paper: '#1A2030' },
         text: { primary: '#E6E9EF', secondary: '#A6AFBF' },
         divider: '#2A3245',
+        chart: { series: '#7B8AF2', grid: '#252C3D', axis: '#465069' },
       },
     },
   },

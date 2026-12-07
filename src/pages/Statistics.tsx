@@ -1,445 +1,400 @@
-import { useState } from 'react';
+import { useId } from 'react';
+import type { ReactNode } from 'react';
 import {
+  Alert,
   Box,
-  Grid,
-  Typography,
-  Paper,
-  Tabs,
-  Tab,
-  FormControl,
-  InputLabel,
-  Select,
+  Button,
   MenuItem,
-  Card,
-  CardContent,
-  Chip,
-  Divider,
+  Tab,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Tabs,
+  TextField,
+  Typography,
 } from '@mui/material';
+import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../contexts/useAuth';
+import { useGetOrdersQuery, useGetProductsQuery, useGetSuppliersQuery } from '../store/api';
+import type { OrderData, ProductData, SupplierData } from '../utils/api';
+import { transformOrderData } from '../utils/api';
 import {
-  BarChart,
-  PieChart,
-  LineChart,
-  DoughnutChart,
-} from '../components/charts';
-import { ChartThemeProvider } from '../components/charts/ChartThemeProvider';
-import { useGetProductsQuery, useGetSuppliersQuery, useGetOrdersQuery } from '../store/api';
-import dayjs from 'dayjs';
+  formatCompactCurrency,
+  formatCurrency,
+  formatMonth,
+  formatNumber,
+  formatSignedPercent,
+} from '../utils/format';
+import {
+  categoryKey,
+  countByCategory,
+  countByPriceRange,
+  monthlyOrderTotals,
+  relativeChange,
+  stockSummary,
+  topProductsByValue,
+  visibleOrders,
+} from '../utils/stats';
+import type { Datum } from '../utils/stats';
+import { BarList, ChartPanel, ColumnChart } from '../components/charts';
+import type { ChartTable } from '../components/charts';
+import { EmptyState, LoadingState, ORDER_STATUSES, PageHeader, Panel, StatCard, StatusChip, statusLabel } from '../components/ui';
 
-interface TabPanelProps {
-  children?: React.ReactNode;
-  index: number;
-  value: number;
+const TABS = [
+  { value: 'stock', label: 'Stock' },
+  { value: 'commandes', label: 'Commandes' },
+  { value: 'fournisseurs', label: 'Fournisseurs', adminOnly: true },
+] as const;
+type TabValue = (typeof TABS)[number]['value'];
+
+/** Period choices in months; 0 = the whole history, from the first order's month. */
+const PERIODS = [3, 6, 12, 0] as const;
+const HISTORY = 'tout';
+const MAX_HISTORY_MONTHS = 36;
+
+/** Months from the oldest order's month to the current month, inclusive. */
+function historyMonths(orders: OrderData[], now = new Date()): number {
+  const times = orders.map((o) => new Date(o.createdAt).getTime()).filter(Number.isFinite);
+  if (times.length === 0) return 1;
+  const first = new Date(Math.min(...times));
+  const span = (now.getFullYear() - first.getFullYear()) * 12 + now.getMonth() - first.getMonth() + 1;
+  return Math.min(MAX_HISTORY_MONTHS, Math.max(1, span));
 }
+const ALL_CATEGORIES = 'toutes';
 
-function TabPanel(props: TabPanelProps) {
-  const { children, value, index, ...other } = props;
+const shortMonth = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' });
+const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n > 1 ? many : one}`;
+
+const tableOf = (data: Datum[], labelHeader: string, valueHeader: string, format: (v: number) => string): ChartTable => ({
+  labelHeader,
+  valueHeader,
+  rows: data.map((d) => ({ key: d.key, label: d.label, value: format(d.value) })),
+});
+
+const KpiRow = ({ label, children }: { label: string; children: ReactNode }) => (
+  <Box
+    component="section"
+    aria-label={label}
+    sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 2, mb: 3 }}
+  >
+    {children}
+  </Box>
+);
+
+const ChartGrid = ({ children }: { children: ReactNode }) => (
+  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2, alignItems: 'start' }}>
+    {children}
+  </Box>
+);
+
+/** Filters sit in one row above everything they scope. */
+const FilterRow = ({ children }: { children: ReactNode }) => (
+  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mb: 3 }}>{children}</Box>
+);
+
+function StockTab({ products, category, onCategory }: { products: ProductData[]; category: string; onCategory: (value: string) => void }) {
+  const categories = countByCategory(products);
+  const filtered = category === ALL_CATEGORIES ? products : products.filter((p) => categoryKey(p.category) === category);
+  const summary = stockSummary(filtered);
+  const byPrice = countByPriceRange(filtered);
+  const topValue = topProductsByValue(filtered, 5);
+  const countLabel = (v: number) => plural(v, 'produit', 'produits');
 
   return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`stats-tabpanel-${index}`}
-      aria-labelledby={`stats-tab-${index}`}
-      {...other}
-    >
-      {value === index && <Box sx={{ p: 3 }}>{children}</Box>}
-    </div>
+    <>
+      <FilterRow>
+        <TextField
+          select
+          size="small"
+          label="Catégorie"
+          value={category}
+          onChange={(e) => onCategory(e.target.value)}
+          sx={{ minWidth: 220 }}
+        >
+          <MenuItem value={ALL_CATEGORIES}>Toutes les catégories</MenuItem>
+          {categories.map((c) => (
+            <MenuItem key={c.key} value={c.key}>
+              {c.label}
+            </MenuItem>
+          ))}
+        </TextField>
+      </FilterRow>
+
+      <KpiRow label="Chiffres du stock">
+        <StatCard label="Produits" value={formatNumber(summary.total)} />
+        <StatCard label="Valeur du stock" value={formatCurrency(summary.value, { whole: true })} hint="Prix × quantité en stock" />
+        <StatCard label="Stock bas" value={formatNumber(summary.low)} tone={summary.low > 0 ? 'warning' : 'default'} hint="Au niveau du seuil ou en dessous" />
+        <StatCard label="En rupture" value={formatNumber(summary.out)} tone={summary.out > 0 ? 'error' : 'default'} hint="Quantité à zéro" />
+      </KpiRow>
+
+      {filtered.length === 0 ? (
+        <Panel title="Aucun produit">
+          <EmptyState title="Aucun produit dans cette catégorie" />
+        </Panel>
+      ) : (
+        <ChartGrid>
+          {category === ALL_CATEGORIES && (
+            <ChartPanel title="Produits par catégorie" table={tableOf(categories, 'Catégorie', 'Produits', formatNumber)}>
+              <BarList data={categories} label="Nombre de produits par catégorie" formatValue={countLabel} />
+            </ChartPanel>
+          )}
+          <ChartPanel title="Produits par tranche de prix" table={tableOf(byPrice, 'Prix unitaire', 'Produits', formatNumber)}>
+            <BarList data={byPrice} label="Nombre de produits par tranche de prix" formatValue={countLabel} />
+          </ChartPanel>
+          <ChartPanel
+            title="Produits les plus valorisés"
+            description="Valeur en stock : prix unitaire × quantité."
+            table={tableOf(topValue, 'Produit', 'Valeur en stock', (v) => formatCurrency(v))}
+          >
+            <BarList data={topValue} label="Valeur en stock des cinq premiers produits" formatValue={(v) => formatCurrency(v, { whole: true })} />
+          </ChartPanel>
+        </ChartGrid>
+      )}
+    </>
+  );
+}
+
+function OrdersTab({ orders, period, onPeriod, isAdmin }: { orders: OrderData[]; period: number; onPeriod: (value: number) => void; isAdmin: boolean }) {
+  const months = period === 0 ? historyMonths(orders) : period;
+  const monthly = monthlyOrderTotals(orders, months);
+  const firstKey = monthly[0]?.key ?? '';
+  const inPeriod = orders.filter((o) => {
+    const created = new Date(o.createdAt);
+    if (Number.isNaN(created.getTime())) return false;
+    const key = `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, '0')}`;
+    return key >= firstKey;
+  });
+  const total = monthly.reduce((sum, d) => sum + d.value, 0);
+  const last = monthly[monthly.length - 1];
+  const previous = monthly[monthly.length - 2];
+  const change = last && previous ? relativeChange(last.value, previous.value) : null;
+  const byStatus: Datum[] = ORDER_STATUSES.map((status) => ({
+    key: status,
+    label: statusLabel(status),
+    value: inPeriod.filter((o) => o.status === status).length,
+  }));
+  const scope = isAdmin ? 'Toutes les commandes' : 'Vos commandes uniquement';
+
+  return (
+    <>
+      <FilterRow>
+        <TextField
+          select
+          size="small"
+          label="Période"
+          value={period}
+          onChange={(e) => onPeriod(Number(e.target.value))}
+          sx={{ minWidth: 220 }}
+        >
+          {PERIODS.map((p) => (
+            <MenuItem key={p} value={p}>
+              {p === 0 ? 'Tout l’historique' : `${p} derniers mois`}
+            </MenuItem>
+          ))}
+        </TextField>
+      </FilterRow>
+
+      <KpiRow label="Chiffres des commandes">
+        <StatCard label="Commandes passées" value={formatNumber(inPeriod.length)} hint={`Sur ${plural(months, 'mois', 'mois')}`} />
+        <StatCard label="Montant total" value={formatCurrency(total, { whole: true })} hint="Hors commandes annulées" />
+        <StatCard label="Moyenne mensuelle" value={formatCurrency(total / months, { whole: true })} />
+        <StatCard
+          label="Évolution sur un mois"
+          value={formatSignedPercent(change)}
+          hint={
+            change === null
+              ? 'Pas de montant le mois précédent pour comparer'
+              : `${formatMonth(`${last.key}-01T00:00:00`)} par rapport à ${formatMonth(`${previous.key}-01T00:00:00`)}`
+          }
+        />
+      </KpiRow>
+
+      <ChartGrid>
+        <ChartPanel
+          title="Montant des commandes par mois"
+          description={`Par mois de création, hors commandes annulées. ${scope}.`}
+          table={tableOf(monthly, 'Mois', 'Montant', (v) => formatCurrency(v))}
+        >
+          {total === 0 ? (
+            <EmptyState title="Aucun montant sur la période" description="Choisissez une période plus longue." />
+          ) : (
+            <ColumnChart
+              data={monthly}
+              label="Montant des commandes par mois"
+              formatValue={(v) => formatCurrency(v, { whole: true })}
+              formatTick={formatCompactCurrency}
+              formatAxisLabel={(d) => shortMonth.format(new Date(`${d.key}-01T00:00:00`))}
+            />
+          )}
+        </ChartPanel>
+        <ChartPanel
+          title="Commandes par statut"
+          description={`Commandes créées sur la période. ${scope}.`}
+          table={tableOf(byStatus, 'Statut', 'Commandes', formatNumber)}
+        >
+          <BarList data={byStatus} label="Nombre de commandes par statut" formatValue={(v) => plural(v, 'commande', 'commandes')} />
+        </ChartPanel>
+      </ChartGrid>
+    </>
+  );
+}
+
+function SuppliersTab({ suppliers }: { suppliers: SupplierData[] }) {
+  const ranked = [...suppliers].sort((a, b) => Number(b.rating) - Number(a.rating));
+  return (
+    <Panel title="Notes des fournisseurs" description="Note sur 5, du mieux noté au moins bien noté." flush>
+      {ranked.length === 0 ? (
+        <EmptyState title="Aucun fournisseur" />
+      ) : (
+        <Box sx={{ overflowX: 'auto' }}>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Fournisseur</TableCell>
+                <TableCell>Note</TableCell>
+                <TableCell align="right">Produits</TableCell>
+                <TableCell align="right">Délai de livraison</TableCell>
+                <TableCell>Statut</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {ranked.map((s) => {
+                const rating = Math.min(5, Math.max(0, Number(s.rating) || 0));
+                return (
+                  <TableRow key={s.id}>
+                    <TableCell component="th" scope="row" sx={{ fontWeight: 500 }}>
+                      {s.name}
+                    </TableCell>
+                    <TableCell>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap' }}>
+                        <Box
+                          role="meter"
+                          aria-label={`Note de ${s.name}`}
+                          aria-valuemin={0}
+                          aria-valuemax={5}
+                          aria-valuenow={rating}
+                          aria-valuetext={`${rating.toLocaleString('fr-FR')} sur 5`}
+                          sx={{ width: 80, height: 8, borderRadius: 999, bgcolor: 'chart.grid', overflow: 'hidden' }}
+                        >
+                          <Box sx={{ width: `${(rating / 5) * 100}%`, height: '100%', bgcolor: 'chart.series' }} />
+                        </Box>
+                        <span aria-hidden>{rating.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / 5</span>
+                      </Box>
+                    </TableCell>
+                    <TableCell align="right">{formatNumber(Number(s.productsCount) || 0)}</TableCell>
+                    <TableCell align="right">{plural(Number(s.leadTime) || 0, 'jour', 'jours')}</TableCell>
+                    <TableCell>
+                      <StatusChip status={s.status} />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Box>
+      )}
+    </Panel>
   );
 }
 
 export default function Statistics() {
-  const [tabValue, setTabValue] = useState(0);
-  const [selectedPeriod, setSelectedPeriod] = useState<'3months' | '6months' | '12months'>('6months');
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const [params, setParams] = useSearchParams();
+  const idPrefix = useId();
 
-  const { data: products = [] } = useGetProductsQuery();
-  const { data: suppliers = [] } = useGetSuppliersQuery();
-  const { data: orders = [] } = useGetOrdersQuery();
+  const tabs = TABS.filter((t) => !('adminOnly' in t) || isAdmin);
+  const requested = params.get('onglet');
+  const tab: TabValue = tabs.some((t) => t.value === requested) ? (requested as TabValue) : 'stock';
+  const periodParam = params.get('periode');
+  const period = periodParam === HISTORY ? 0 : (PERIODS.find((p) => p > 0 && String(p) === periodParam) ?? 6);
+  const category = params.get('categorie') ?? ALL_CATEGORIES;
 
-  const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
-    setTabValue(newValue);
-  };
+  const products = useGetProductsQuery();
+  const orders = useGetOrdersQuery();
+  const suppliers = useGetSuppliersQuery(undefined, { skip: !isAdmin });
+  const queries = [products, orders, suppliers];
 
-  // Data processing functions
-  const getCategoryData = () => {
-    const categoryData = products.reduce((acc, product) => {
-      const key = product?.category ?? 'Inconnu';
-      acc[key] = Number(acc[key] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+  // Change one URL parameter, dropping it when it is back to its default.
+  const setParam = (name: string, value: string, fallback: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value === fallback) next.delete(name);
+        else next.set(name, value);
+        return next;
+      },
+      { replace: true },
+    );
 
-    return Object.entries(categoryData)
-      .map(([category, count]) => ({ label: String(category), value: Number(count) || 0 }))
-      .filter(d => Number.isFinite(d.value));
-  };
+  if (queries.some((q) => q.isLoading)) {
+    return <LoadingState label="Chargement des statistiques…" />;
+  }
 
-  const getSupplierRatingData = () => {
-    return suppliers
-      .map(supplier => ({ label: supplier?.name ?? '—', value: Number(supplier?.rating ?? 0) }))
-      .filter(d => Number.isFinite(d.value));
-  };
-
-  const getStockLevelData = () => {
-    const inStock = products.filter(p => Number(p?.quantity ?? 0) >= 20).length;
-    const low = products.filter(p => {
-      const q = Number(p?.quantity ?? 0);
-      return q < 20 && q > 0;
-    }).length;
-    const out = products.filter(p => Number(p?.quantity ?? 0) === 0).length;
-    return [
-      { label: 'In Stock', value: Number(inStock) || 0, color: '#4caf50' },
-      { label: 'Low Stock', value: Number(low) || 0, color: '#ff9800' },
-      { label: 'Out of Stock', value: Number(out) || 0, color: '#f44336' },
-    ];
-  };
-
-  const getPriceRangeData = () => {
-    const priceRanges = [
-      { min: 0, max: 50, label: '€0-50' },
-      { min: 50, max: 100, label: '€50-100' },
-      { min: 100, max: 200, label: '€100-200' },
-      { min: 200, max: 500, label: '€200-500' },
-      { min: 500, max: Infinity, label: '€500+' },
-    ];
-
-    return priceRanges
-      .map(range => ({
-        label: range.label,
-        value: products.filter(p => {
-          const price = Number(p?.price ?? 0);
-          return price >= range.min && price < range.max;
-        }).length,
-      }))
-      .filter(d => Number.isFinite(d.value));
-  };
-
-  const getMonthlyTrendData = () => {
-    const monthsCount = selectedPeriod === '3months' ? 3 : selectedPeriod === '6months' ? 6 : 12;
-    const months: { key: string; label: string }[] = [];
-    for (let i = monthsCount - 1; i >= 0; i--) {
-      const d = dayjs().subtract(i, 'month');
-      months.push({ key: d.format('YYYY-MM'), label: d.format('MMM') });
-    }
-    const totalsByMonth: Record<string, number> = Object.fromEntries(months.map(m => [m.key, 0]));
-    orders.forEach(o => {
-      const key = dayjs(o?.expectedDate ?? undefined).isValid() ? dayjs(o.expectedDate).format('YYYY-MM') : '';
-      if (key in totalsByMonth) {
-        totalsByMonth[key] += Number(o?.totalAmount ?? 0);
-      }
-    });
-    return months
-      .map(m => ({ label: m.label, value: Math.round(Number(totalsByMonth[m.key] ?? 0)) }))
-      .filter(d => Number.isFinite(d.value));
-  };
-
-  const getFilteredProducts = () => {
-    if (selectedCategory === 'all') return products;
-    return products.filter(product => (product?.category ?? '') === selectedCategory);
-  };
-
-  const getTopProducts = () => {
-    const filtered = getFilteredProducts();
-    return [...filtered]
-      .sort((a, b) => (Number(b?.price ?? 0) * Number(b?.quantity ?? 0)) - (Number(a?.price ?? 0) * Number(a?.quantity ?? 0)))
-      .slice(0, 5)
-      .map(product => ({
-        label: product?.name ?? '—',
-        value: Number(product?.price ?? 0) * Number(product?.quantity ?? 0),
-      }))
-      .filter(d => Number.isFinite(d.value));
-  };
-
-  const getSupplierPerformanceData = () => {
-    return suppliers
-      .map(supplier => ({
-        label: supplier?.name ?? '—',
-        value: Number(supplier?.productsCount ?? 0),
-        color: Number(supplier?.rating ?? 0) >= 4.5 ? '#4caf50' : Number(supplier?.rating ?? 0) >= 4.0 ? '#ff9800' : '#f44336',
-      }))
-      .filter(d => Number.isFinite(d.value));
-  };
+  const productList = products.data ?? [];
+  const orderList = visibleOrders(orders.data ?? [], user).map((o) => transformOrderData(o, productList));
 
   return (
-    <ChartThemeProvider>
-      <Box>
-        <Typography variant="h4" gutterBottom>
-          Statistics & Analytics
+    <>
+      <PageHeader title="Statistiques" description="Le stock, les commandes et les fournisseurs en chiffres." />
+
+      {queries.some((q) => q.isError) && (
+        <Alert
+          severity="error"
+          sx={{ mb: 3 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => queries.forEach((q) => q.isError && q.refetch())}>
+              Réessayer
+            </Button>
+          }
+        >
+          Une partie des données n’a pas pu être chargée.
+        </Alert>
+      )}
+
+      <Tabs
+        value={tab}
+        onChange={(_, value: TabValue) => setParam('onglet', value, 'stock')}
+        aria-label="Sections des statistiques"
+        sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
+      >
+        {tabs.map((t) => (
+          <Tab key={t.value} value={t.value} label={t.label} id={`${idPrefix}-tab-${t.value}`} aria-controls={`${idPrefix}-panel`} />
+        ))}
+      </Tabs>
+
+      <Box role="tabpanel" id={`${idPrefix}-panel`} aria-labelledby={`${idPrefix}-tab-${tab}`}>
+        <Typography component="h2" sx={visuallyHidden}>
+          {tabs.find((t) => t.value === tab)?.label}
         </Typography>
-        
-        {/* Filters */}
-        <Paper sx={{ p: 2, mb: 3 }}>
-          <Grid container spacing={2} alignItems="center">
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Time Period</InputLabel>
-                <Select
-                  value={selectedPeriod}
-                  label="Time Period"
-                  onChange={(e) => setSelectedPeriod(e.target.value)}
-                >
-                  <MenuItem value="3months">Last 3 Months</MenuItem>
-                  <MenuItem value="6months">Last 6 Months</MenuItem>
-                  <MenuItem value="12months">Last 12 Months</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Category</InputLabel>
-                <Select
-                  value={selectedCategory}
-                  label="Category"
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                >
-                  <MenuItem value="all">All Categories</MenuItem>
-                  {Array.from(new Set(products.map(p => p.category))).map(category => (
-                    <MenuItem key={category} value={category}>{category}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Box display="flex" gap={1} flexWrap="wrap">
-                <Chip label={`Total Products: ${products.length}`} color="primary" variant="outlined" />
-                <Chip label={`Total Suppliers: ${suppliers.length}`} color="secondary" variant="outlined" />
-                <Chip 
-                  label={`Total Value: €${products.reduce((sum, p) => sum + p.price * p.quantity, 0).toLocaleString()}`} 
-                  color="success" 
-                  variant="outlined" 
-                />
-              </Box>
-            </Grid>
-          </Grid>
-        </Paper>
-
-        {/* Tabs */}
-        <Paper sx={{ width: '100%' }}>
-          <Tabs value={tabValue} onChange={handleTabChange} aria-label="statistics tabs">
-            <Tab label="Overview" />
-            <Tab label="Products Analysis" />
-            <Tab label="Supplier Performance" />
-            <Tab label="Trends & Comparisons" />
-          </Tabs>
-
-          {/* Overview Tab */}
-          <TabPanel value={tabValue} index={0}>
-            <Grid container spacing={3}>
-              <Grid size={{ xs: 12, md: 6 }}>
-                <PieChart
-                  data={getCategoryData()}
-                  title="Product Distribution by Category"
-                  size={300}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, md: 6 }}>
-                <DoughnutChart
-                  data={getStockLevelData()}
-                  title="Inventory Status Overview"
-                  size={300}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, md: 6 }}>
-                <BarChart
-                  data={getPriceRangeData()}
-                  title="Products by Price Range"
-                  height={250}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, md: 6 }}>
-                <BarChart
-                  data={getSupplierRatingData()}
-                  title="Supplier Ratings Comparison"
-                  height={250}
-                  maxValue={5}
-                />
-              </Grid>
-            </Grid>
-          </TabPanel>
-
-          {/* Products Analysis Tab */}
-          <TabPanel value={tabValue} index={1}>
-            <Grid container spacing={3}>
-              <Grid size={{ xs: 12, md: 6 }}>
-                <BarChart
-                  data={getTopProducts()}
-                  title="Top Products by Value"
-                  height={300}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, md: 6 }}>
-                <PieChart
-                  data={getCategoryData()}
-                  title="Category Distribution"
-                  size={300}
-                />
-              </Grid>
-              <Grid size={{ xs: 12 }}>
-                <Card>
-                  <CardContent>
-                    <Typography variant="h6" gutterBottom>
-                      Product Statistics Summary
-                    </Typography>
-                    <Grid container spacing={2}>
-                      <Grid size={{ xs: 6, md: 3 }}>
-                        <Box textAlign="center">
-                          <Typography variant="h4" color="primary">
-                            {products.length}
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            Total Products
-                          </Typography>
-                        </Box>
-                      </Grid>
-                      <Grid size={{ xs: 6, md: 3 }}>
-                        <Box textAlign="center">
-                          <Typography variant="h4" color="success.main">
-                            {products.filter(p => p.quantity > 0).length}
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            In Stock
-                          </Typography>
-                        </Box>
-                      </Grid>
-                      <Grid size={{ xs: 6, md: 3 }}>
-                        <Box textAlign="center">
-                          <Typography variant="h4" color="warning.main">
-                            {products.filter(p => p.quantity < 20 && p.quantity > 0).length}
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            Low Stock
-                          </Typography>
-                        </Box>
-                      </Grid>
-                      <Grid size={{ xs: 6, md: 3 }}>
-                        <Box textAlign="center">
-                          <Typography variant="h4" color="error.main">
-                            {products.filter(p => p.quantity === 0).length}
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            Out of Stock
-                          </Typography>
-                        </Box>
-                      </Grid>
-                    </Grid>
-                  </CardContent>
-                </Card>
-              </Grid>
-            </Grid>
-          </TabPanel>
-
-          {/* Supplier Performance Tab */}
-          <TabPanel value={tabValue} index={2}>
-            <Grid container spacing={3}>
-              <Grid size={{ xs: 12, md: 6 }}>
-                <BarChart
-                  data={getSupplierPerformanceData()}
-                  title="Supplier Performance by Product Count"
-                  height={300}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, md: 6 }}>
-                <BarChart
-                  data={getSupplierRatingData()}
-                  title="Supplier Rating Comparison"
-                  height={300}
-                  maxValue={5}
-                />
-              </Grid>
-              <Grid size={{ xs: 12 }}>
-                <Card>
-                  <CardContent>
-                    <Typography variant="h6" gutterBottom>
-                      Supplier Performance Metrics
-                    </Typography>
-                    <Grid container spacing={2}>
-                      {suppliers.map(supplier => (
-                        <Grid size={{ xs: 12, sm: 6, md: 4 }} key={supplier.id}>
-                          <Paper sx={{ p: 2, textAlign: 'center' }}>
-                            <Typography variant="h6" gutterBottom>
-                              {supplier.name}
-                            </Typography>
-                            <Typography variant="h4" color="primary" gutterBottom>
-                              {supplier.rating.toFixed(1)}
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                              Rating
-                            </Typography>
-                            <Divider sx={{ my: 1 }} />
-                            <Typography variant="body2">
-                              {supplier.productsCount} Products
-                            </Typography>
-                          </Paper>
-                        </Grid>
-                      ))}
-                    </Grid>
-                  </CardContent>
-                </Card>
-              </Grid>
-            </Grid>
-          </TabPanel>
-
-          {/* Trends & Comparisons Tab */}
-          <TabPanel value={tabValue} index={3}>
-            <Grid container spacing={3}>
-              <Grid size={{ xs: 12, md: 6 }}>
-                <LineChart
-                  data={getMonthlyTrendData()}
-                  title={`Sales Trend - ${selectedPeriod === '3months' ? 'Last 3 Months' : selectedPeriod === '6months' ? 'Last 6 Months' : 'Last 12 Months'}`}
-                  height={300}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, md: 6 }}>
-                <DoughnutChart
-                  data={getStockLevelData()}
-                  title="Current Stock Distribution"
-                  size={300}
-                />
-              </Grid>
-              <Grid size={{ xs: 12 }}>
-                <Card>
-                  <CardContent>
-                    <Typography variant="h6" gutterBottom>
-                      Trend Analysis Summary
-                    </Typography>
-                    <Grid container spacing={3}>
-                      <Grid size={{ xs: 12, md: 4 }}>
-                        <Box textAlign="center">
-                          <Typography variant="h5" color="primary">
-                            ↗️ +{Math.round(((getMonthlyTrendData()[getMonthlyTrendData().length - 1]?.value || 0) / (getMonthlyTrendData()[0]?.value || 1) - 1) * 100)}%
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            Growth Rate
-                          </Typography>
-                        </Box>
-                      </Grid>
-                      <Grid size={{ xs: 12, md: 4 }}>
-                        <Box textAlign="center">
-                          <Typography variant="h5" color="success.main">
-                            {getMonthlyTrendData().reduce((sum, item) => sum + item.value, 0)}
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            Total Sales
-                          </Typography>
-                        </Box>
-                      </Grid>
-                      <Grid size={{ xs: 12, md: 4 }}>
-                        <Box textAlign="center">
-                          <Typography variant="h5" color="info.main">
-                            {Math.round(getMonthlyTrendData().reduce((sum, item) => sum + item.value, 0) / getMonthlyTrendData().length)}
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            Average Monthly
-                          </Typography>
-                        </Box>
-                      </Grid>
-                    </Grid>
-                  </CardContent>
-                </Card>
-              </Grid>
-            </Grid>
-          </TabPanel>
-        </Paper>
+        {tab === 'stock' && (
+          <StockTab products={productList} category={category} onCategory={(v) => setParam('categorie', v, ALL_CATEGORIES)} />
+        )}
+        {tab === 'commandes' && (
+          <OrdersTab
+            orders={orderList}
+            period={period}
+            onPeriod={(v) => setParam('periode', v === 0 ? HISTORY : String(v), '6')}
+            isAdmin={isAdmin}
+          />
+        )}
+        {tab === 'fournisseurs' && isAdmin && <SuppliersTab suppliers={suppliers.data ?? []} />}
       </Box>
-    </ChartThemeProvider>
+    </>
   );
 }
+
+const visuallyHidden = {
+  position: 'absolute',
+  // Explicit px: in sx, width/height 1 would mean 100%.
+  width: '1px',
+  height: '1px',
+  p: 0,
+  m: '-1px',
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+} as const;
