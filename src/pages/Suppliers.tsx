@@ -27,7 +27,7 @@ import {
   Launch as LaunchIcon,
 } from '@mui/icons-material';
 import { useGetSuppliersQuery, useCreateSupplierMutation, useUpdateSupplierMutation, useDeleteSupplierMutation, useGetProductsQuery } from '../store/api';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 import { calculateSupplierProductsCount } from '../utils/api';
 import type { Id } from '../utils/api';
 
@@ -82,7 +82,7 @@ export default function Suppliers() {
       await updateSupplier({ id: supplierId, supplier: { status: newStatus } }).unwrap();
       setSnackbar({ open: true, message: 'Statut fournisseur mis à jour.', severity: 'success' });
       await refetch();
-    } catch (e) {
+    } catch {
       setSnackbar({ open: true, message: 'Échec de la mise à jour du statut.', severity: 'error' });
     }
   };
@@ -94,7 +94,7 @@ export default function Suppliers() {
       setForm({ name: '', email: '', phone: '', address: '', rating: 4, productsCount: 0, leadTime: 7, status: 'Actif' });
       setSnackbar({ open: true, message: 'Fournisseur ajouté.', severity: 'success' });
       await refetch();
-    } catch (e) {
+    } catch {
       setSnackbar({ open: true, message: 'Échec de l\'ajout du fournisseur.', severity: 'error' });
     }
   };
@@ -105,7 +105,7 @@ export default function Suppliers() {
       if (selectedSupplierId === id) setSelectedSupplierId(null);
       setSnackbar({ open: true, message: 'Fournisseur supprimé.', severity: 'success' });
       await refetch();
-    } catch (e) {
+    } catch {
       setSnackbar({ open: true, message: 'Échec de la suppression (produits associés ?).', severity: 'error' });
     }
   };

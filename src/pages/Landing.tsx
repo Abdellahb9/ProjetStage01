@@ -1,6 +1,6 @@
 import { Button, Box, Typography, Stack } from '@mui/material';
 import { Link as RouterLink, Navigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 import StarfieldBackground from '../components/StarfieldBackground';
 import logo from '../logo.png';
 

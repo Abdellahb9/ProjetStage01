@@ -17,7 +17,7 @@ import {
   Email,
   Lock,
 } from '@mui/icons-material';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import StarfieldBackground from '../components/StarfieldBackground';
 import logo from '../logo.png';

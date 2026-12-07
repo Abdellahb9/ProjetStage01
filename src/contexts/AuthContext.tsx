@@ -1,26 +1,9 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { authAPI } from '../utils/auth';
 import type { User, LoginCredentials, SignupCredentials } from '../utils/auth';
-
-interface AuthContextType {
-  user: User | null;
-  loading: boolean;
-  login: (credentials: LoginCredentials) => Promise<void>;
-  signup: (credentials: SignupCredentials) => Promise<void>;
-  logout: () => Promise<void>;
-  isAuthenticated: boolean;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
+import { AuthContext } from './useAuth';
+import type { AuthContextType } from './useAuth';
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -49,24 +32,17 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     initializeAuth();
   }, []);
 
+  // Errors propagate to the Login / Signup pages, which display them.
   const login = async (credentials: LoginCredentials) => {
-    try {
-      const response = await authAPI.login(credentials);
-      localStorage.setItem('authToken', response.token);
-      setUser(response.user);
-    } catch (error) {
-      throw error;
-    }
+    const response = await authAPI.login(credentials);
+    localStorage.setItem('authToken', response.token);
+    setUser(response.user);
   };
 
   const signup = async (credentials: SignupCredentials) => {
-    try {
-      const response = await authAPI.signup(credentials);
-      localStorage.setItem('authToken', response.token);
-      setUser(response.user);
-    } catch (error) {
-      throw error;
-    }
+    const response = await authAPI.signup(credentials);
+    localStorage.setItem('authToken', response.token);
+    setUser(response.user);
   };
 
   const logout = async () => {
@@ -97,17 +73,3 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     </AuthContext.Provider>
   );
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-

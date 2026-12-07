@@ -1,15 +1,5 @@
+// Adds the jest-dom matchers (toBeInTheDocument, toBeChecked, ...) and their types.
 import '@testing-library/jest-dom';
-
-// Extend Jest matchers
-declare global {
-  namespace jest {
-    interface Matchers<R> {
-      toBeInTheDocument(): R;
-      toBeChecked(): R;
-    }
-  }
-}
-
 
 
 // Mock matchMedia

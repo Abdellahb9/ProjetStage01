@@ -20,7 +20,7 @@ import {
 import { Download as DownloadIcon, Refresh as RefreshIcon, Visibility as VisibilityIcon } from '@mui/icons-material';
 import dayjs from 'dayjs';
 import { useGetOrdersQuery, useGetSuppliersQuery, useUpdateOrderMutation, useCreateOrderMutation, useGetProductsQuery } from '../store/api';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 import { MenuItem, Select, FormControl, InputLabel, Snackbar, Alert, Dialog, DialogTitle, DialogContent, DialogActions, TextField } from '@mui/material';
 import { calculateOrderTotal, populateOrderItemFromProduct, sameId, transformOrderData } from '../utils/api';
 import type { Id } from '../utils/api';
@@ -79,7 +79,7 @@ export default function Orders() {
       }).unwrap();
       setSnackbar({ open: true, message: 'Statut de la commande mis à jour.', severity: 'success' });
       await refetch();
-    } catch (e) {
+    } catch {
       setSnackbar({ open: true, message: "Échec de la mise à jour du statut.", severity: 'error' });
     } finally {
       setStatusSaving(false);
@@ -91,10 +91,12 @@ export default function Orders() {
     setOpenCreate(true);
   };
 
-  const handleItemChange = (index: number, field: 'productId' | 'quantity') => (e: any) => {
-    const value = field === 'quantity' ? Number(e.target.value) : e.target.value;
+  // Used by both the product <Select> and the quantity <TextField>.
+  const handleItemChange = (index: number, field: 'productId' | 'quantity') => (e: { target: { value: unknown } }) => {
+    const raw = e.target.value;
     const items = [...newOrder.items];
     if (field === 'productId') {
+      const value: Id | '' = typeof raw === 'string' || typeof raw === 'number' ? raw : '';
       // Don't validate if empty selection
       if (!value || value === '') {
         items[index] = { productId: '', name: '', unitPrice: 0, quantity: items[index].quantity };
@@ -116,7 +118,7 @@ export default function Orders() {
       );
       items[index] = populatedItem;
     } else {
-      const numValue = typeof value === 'number' ? value : Number(value);
+      const numValue = Number(raw);
       items[index] = { ...items[index], quantity: Number.isNaN(numValue) ? 1 : Math.max(1, numValue) };
     }
     setNewOrder({ ...newOrder, items });
@@ -308,19 +310,19 @@ export default function Orders() {
               <Typography variant="body2" color="text.secondary">
                 Fournisseur : {getSupplierName(selectedOrder.supplierId)}
               </Typography>
-              {(selectedOrder as any).customerName && (
+              {selectedOrder.customerName && (
                 <Box mt={2}>
                   <Typography variant="body2" fontWeight={600} color="text.primary">
                     Informations client :
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Nom : {(selectedOrder as any).customerName}
+                    Nom : {selectedOrder.customerName}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Téléphone : {(selectedOrder as any).customerPhone}
+                    Téléphone : {selectedOrder.customerPhone}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Adresse : {(selectedOrder as any).customerAddress}
+                    Adresse : {selectedOrder.customerAddress}
                   </Typography>
                 </Box>
               )}

@@ -20,7 +20,7 @@ import {
   Lock,
   CheckCircle,
 } from '@mui/icons-material';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
 
 export default function Signup() {

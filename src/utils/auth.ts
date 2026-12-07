@@ -43,6 +43,15 @@ const mockUsers = [
   },
 ];
 
+// Returns the user without its password.
+const toPublicUser = ({ id, username, email, role, createdAt }: User): User => ({
+  id,
+  username,
+  email,
+  role,
+  createdAt,
+});
+
 // Simulate API delay
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -58,9 +67,8 @@ export const authAPI = {
       throw new Error('Invalid email or password');
     }
     
-    const { password, ...userWithoutPassword } = user;
     return {
-      user: userWithoutPassword,
+      user: toPublicUser(user),
       token: `mock-jwt-token-${user.id}-${Date.now()}`,
     };
   },
@@ -91,9 +99,8 @@ export const authAPI = {
     
     mockUsers.push(newUser);
     
-    const { password, ...userWithoutPassword } = newUser;
     return {
-      user: userWithoutPassword,
+      user: toPublicUser(newUser),
       token: `mock-jwt-token-${newUser.id}-${Date.now()}`,
     };
   },
@@ -115,21 +122,6 @@ export const authAPI = {
     const user = mockUsers.find(u => u.id === userId);
     if (!user) return null;
     
-    const { password, ...userWithoutPassword } = user;
-    return userWithoutPassword;
+    return toPublicUser(user);
   },
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-

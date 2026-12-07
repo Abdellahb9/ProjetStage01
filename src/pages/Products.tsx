@@ -33,7 +33,7 @@ import {
 } from '@mui/icons-material';
 import { productAPI, sameId, supplierAPI, updateSupplierProductsCount } from '../utils/api';
 import type { Id, ProductData as Product, SupplierData as Supplier } from '../utils/api';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 
 export default function Products() {
   const { user } = useAuth();
@@ -159,7 +159,7 @@ export default function Products() {
       }
 
       handleCloseDialog();
-    } catch (error) {
+    } catch {
       setSnackbar({ open: true, message: 'Error saving product', severity: 'error' });
     }
   };
@@ -181,7 +181,7 @@ export default function Products() {
         if (supplierId) {
           await updateSupplierProductsCount(supplierId, updatedProducts);
         }
-      } catch (error) {
+      } catch {
         setSnackbar({ open: true, message: 'Error deleting product', severity: 'error' });
       }
     }

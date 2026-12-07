@@ -1,24 +1,8 @@
-import { createContext, useContext, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
-
-export type ChartTheme = 'default' | 'dark' | 'colorful' | 'minimal';
-
-interface ChartThemeContextType {
-  theme: ChartTheme;
-  setTheme: (theme: ChartTheme) => void;
-  getThemeColors: () => string[];
-}
-
-const ChartThemeContext = createContext<ChartThemeContextType | undefined>(undefined);
-
-export const useChartTheme = () => {
-  const context = useContext(ChartThemeContext);
-  if (!context) {
-    throw new Error('useChartTheme must be used within a ChartThemeProvider');
-  }
-  return context;
-};
+import { ChartThemeContext } from './useChartTheme';
+import type { ChartTheme } from './useChartTheme';
 
 interface ChartThemeProviderProps {
   children: ReactNode;

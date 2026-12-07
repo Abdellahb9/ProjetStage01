@@ -32,7 +32,7 @@ import {
   Logout,
   Settings,
 } from '@mui/icons-material';
-import { useAuth } from './contexts/AuthContext';
+import { useAuth } from './contexts/useAuth';
 import { motion } from 'framer-motion';
 import logo from './logo.png';
 
