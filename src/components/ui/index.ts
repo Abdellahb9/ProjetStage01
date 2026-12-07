@@ -1,9 +1,11 @@
+export { default as Brand } from './Brand';
 export { default as ColorModeToggle } from './ColorModeToggle';
 export { default as ConfirmDialog } from './ConfirmDialog';
 export { default as EmptyState } from './EmptyState';
 export { default as LoadingState } from './LoadingState';
 export { default as NotificationProvider } from './NotificationProvider';
 export { default as PageHeader } from './PageHeader';
+export { default as PasswordField } from './PasswordField';
 export { default as Panel } from './Panel';
 export { default as StatCard } from './StatCard';
 export { default as StatusChip } from './StatusChip';
@@ -11,3 +13,4 @@ export { default as StockGauge } from './StockGauge';
 export { useNotify } from './useNotify';
 export { ORDER_STATUSES, SUPPLIER_STATUSES, STATUS_STYLE, statusLabel } from './status';
 export type { OrderStatus, SupplierStatus } from './status';
+export { useDocumentTitle } from './useDocumentTitle';

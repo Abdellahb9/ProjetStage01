@@ -1,235 +1,166 @@
-import { useState } from 'react';
-import {
-  Box,
-  Paper,
-  TextField,
-  Button,
-  Typography,
-  Alert,
-  Link,
-  InputAdornment,
-  IconButton,
-  CircularProgress,
-} from '@mui/material';
-import {
-  Visibility,
-  VisibilityOff,
-  Email,
-  Lock,
-} from '@mui/icons-material';
+import { useRef, useState } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
+import { Alert, Box, Button, CircularProgress, Link, Stack, TextField, Typography } from '@mui/material';
+import { Link as RouterLink, Navigate, useLocation } from 'react-router-dom';
+import type { Location } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
-import { useNavigate, Link as RouterLink } from 'react-router-dom';
-import StarfieldBackground from '../components/StarfieldBackground';
-import logo from '../logo.png';
+import AuthLayout from '../components/AuthLayout';
+import { PasswordField } from '../components/ui';
+import { isValidEmail } from '../utils/validation';
+import { fontMono } from '../theme';
+
+type Field = 'email' | 'password';
+
+const DEMO_ACCOUNTS = [
+  { role: 'Administrateur', email: 'admin@inventory.com', password: 'admin123' },
+  { role: 'Utilisateur', email: 'user@inventory.com', password: 'user123' },
+];
+
+function validate(values: Record<Field, string>): Partial<Record<Field, string>> {
+  const errors: Partial<Record<Field, string>> = {};
+  if (!values.email.trim()) errors.email = 'Saisissez votre adresse e-mail.';
+  else if (!isValidEmail(values.email)) errors.email = 'Adresse e-mail invalide (exemple : nom@domaine.fr).';
+  if (!values.password) errors.password = 'Saisissez votre mot de passe.';
+  return errors;
+}
 
 export default function Login() {
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-  });
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  
-  const { login } = useAuth();
-  const navigate = useNavigate();
+  const [values, setValues] = useState<Record<Field, string>>({ email: '', password: '' });
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [serverError, setServerError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const refs = { email: useRef<HTMLInputElement>(null), password: useRef<HTMLInputElement>(null) };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
+  const { login, isAuthenticated } = useAuth();
+  const location = useLocation();
+  // ProtectedRoute sends the page the user asked for; go back there after login.
+  const from = (location.state as { from?: Location } | null)?.from;
+  const target = from ? `${from.pathname}${from.search}${from.hash}` : '/app';
 
+  if (isAuthenticated) {
+    return <Navigate to={target} replace />;
+  }
+
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const name = event.target.name as Field;
+    setValues((prev) => ({ ...prev, [name]: event.target.value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setServerError('');
+    const found = validate(values);
+    setErrors(found);
+    const firstInvalid = (['email', 'password'] as const).find((field) => found[field]);
+    if (firstInvalid) {
+      refs[firstInvalid].current?.focus();
+      return;
+    }
+
+    setSubmitting(true);
     try {
-      await login(formData);
-      navigate('/');
+      // On success the user is set and the <Navigate> above takes over.
+      await login({ email: values.email.trim(), password: values.password });
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Login failed');
-    } finally {
-      setLoading(false);
+      setServerError(error instanceof Error ? error.message : 'La connexion a échoué. Réessayez.');
+      setSubmitting(false);
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+  const fillDemoAccount = (email: string, password: string) => {
+    setValues({ email, password });
+    setErrors({});
+    setServerError('');
   };
 
   return (
-    <StarfieldBackground starCount={3500} speedMultiplier={0.9}>
-      <Box
-        sx={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          position: 'relative',
-          px: 2,
-        }}
-      >
-        <Box
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            background: 'radial-gradient(circle at top, rgba(53, 66, 151, 0.45) 0%, rgba(3, 8, 25, 0.92) 60%)',
-            backdropFilter: 'blur(10px)',
-          }}
-        />
-        <Paper
-          elevation={10}
-          sx={{
-            position: 'relative',
-            zIndex: 1,
-            p: { xs: 4, sm: 6 },
-            width: '100%',
-            maxWidth: 520,
-            borderRadius: 4,
-            background: 'rgba(13, 17, 38, 0.85)',
-            color: 'white',
-            boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
-            mx: 'auto',
-          }}
-        >
-          <Box textAlign="center" mb={4}>
-            <Box
-              component="img"
-              src={logo}
-              alt="HP Solutions logo"
-              sx={{ width: { xs: 300, sm: 300 }, height: 'auto', borderRadius: 2, mb: 2, boxShadow: '0 12px 32px rgba(0,0,0,0.35)' }}
-            />
-          
-            <Typography variant="h4" component="h1" fontWeight={700} gutterBottom sx={{ color: 'white' }}>
-              Welcome Back
-            </Typography>
-            <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.75)' }}>
-              Authenticate to resume control of your fleet command operations.
-            </Typography>
-          </Box>
+    <AuthLayout
+      title="Connexion"
+      description="Accédez au stock, aux fournisseurs et aux commandes."
+      footer={
+        <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}>
+          <Typography component="h2" variant="subtitle2" sx={{ mb: 1 }}>
+            Comptes de démonstration
+          </Typography>
+          <Stack spacing={1}>
+            {DEMO_ACCOUNTS.map((account) => (
+              <Box key={account.email} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    {account.role}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ fontFamily: fontMono, overflowWrap: 'anywhere' }}>
+                    {account.email} / {account.password}
+                  </Typography>
+                </Box>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => fillDemoAccount(account.email, account.password)}
+                  aria-label={`Remplir avec le compte ${account.role.toLowerCase()}`}
+                >
+                  Utiliser
+                </Button>
+              </Box>
+            ))}
+          </Stack>
+        </Box>
+      }
+    >
+      {serverError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {serverError}
+        </Alert>
+      )}
 
-          {error && (
-            <Alert severity="error" sx={{ mb: 3 }}>
-              {error}
-            </Alert>
-          )}
-
-          <Box component="form" onSubmit={handleSubmit}>
-            <TextField
-              fullWidth
-              label="Email"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleChange}
-              required
-              margin="normal"
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  backgroundColor: 'rgba(255,255,255,0.05)',
-                  borderRadius: 3,
-                },
-                '& label': { color: 'rgba(255,255,255,0.6)' },
-              }}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Email sx={{ color: 'rgba(255,255,255,0.7)' }} />
-                  </InputAdornment>
-                ),
-                sx: {
-                  color: 'white',
-                },
-              }}
-              InputLabelProps={{ sx: { color: 'rgba(255,255,255,0.7)' } }}
-            />
-
-            <TextField
-              fullWidth
-              label="Password"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              value={formData.password}
-              onChange={handleChange}
-              required
-              margin="normal"
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  backgroundColor: 'rgba(255,255,255,0.05)',
-                  borderRadius: 3,
-                },
-                '& label': { color: 'rgba(255,255,255,0.6)' },
-              }}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Lock sx={{ color: 'rgba(255,255,255,0.7)' }} />
-                  </InputAdornment>
-                ),
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      onClick={() => setShowPassword(!showPassword)}
-                      edge="end"
-                      sx={{ color: 'rgba(255,255,255,0.7)' }}
-                    >
-                      {showPassword ? <VisibilityOff /> : <Visibility />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-                sx: {
-                  color: 'white',
-                },
-              }}
-              InputLabelProps={{ sx: { color: 'rgba(255,255,255,0.7)' } }}
-            />
-
-            <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              size="large"
-              disabled={loading}
-              sx={{
-                mt: 4,
-                mb: 2,
-                py: 1.5,
-                borderRadius: 3,
-                fontWeight: 700,
-                background: 'linear-gradient(135deg, #726bff 0%, #927fff 100%)',
-                boxShadow: '0 16px 40px rgba(114,107,255,0.35)',
-              }}
-            >
-              {loading ? <CircularProgress size={24} sx={{ color: 'white' }} /> : 'Sign In'}
-            </Button>
-
-            <Box textAlign="center">
-              <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.75)' }}>
-                Don't have an account?{' '}
-                <Link component={RouterLink} to="/signup" variant="body2" sx={{ color: 'white', fontWeight: 600 }}>
-                  Sign up here
-                </Link>
-              </Typography>
-            </Box>
-          </Box>
-
-          <Box mt={4} p={2.5} borderRadius={3} sx={{ background: 'rgba(12,16,32,0.8)' }}>
-            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }} display="block" textAlign="center">
-              Demo Credentials
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }} display="block" textAlign="center">
-              Admin — admin@inventory.com / admin123
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }} display="block" textAlign="center">
-              Operator — user@inventory.com / user123
-            </Typography>
-          </Box>
-        </Paper>
+      <Box component="form" noValidate onSubmit={handleSubmit}>
+        <Stack spacing={2}>
+          <TextField
+            label="Adresse e-mail"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={values.email}
+            onChange={handleChange}
+            error={Boolean(errors.email)}
+            helperText={errors.email}
+            inputRef={refs.email}
+            required
+            fullWidth
+            slotProps={{ htmlInput: { spellCheck: false, autoCapitalize: 'none', inputMode: 'email' } }}
+          />
+          <PasswordField
+            label="Mot de passe"
+            name="password"
+            autoComplete="current-password"
+            value={values.password}
+            onChange={handleChange}
+            error={Boolean(errors.password)}
+            helperText={errors.password}
+            inputRef={refs.password}
+            required
+            fullWidth
+          />
+          <Button
+            type="submit"
+            variant="contained"
+            size="large"
+            fullWidth
+            disabled={submitting}
+            startIcon={submitting ? <CircularProgress size={18} color="inherit" aria-hidden /> : undefined}
+          >
+            {submitting ? 'Connexion…' : 'Se connecter'}
+          </Button>
+        </Stack>
       </Box>
-    </StarfieldBackground>
+
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 3 }}>
+        Pas encore de compte ?{' '}
+        <Link component={RouterLink} to="/signup" sx={{ fontWeight: 500 }}>
+          Créer un compte
+        </Link>
+      </Typography>
+    </AuthLayout>
   );
 }
-
-
-
-
-

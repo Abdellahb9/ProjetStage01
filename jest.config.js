@@ -9,6 +9,7 @@ export default {
       moduleNameMapper: {
         '^@/(.*)$': '<rootDir>/src/$1',
         '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
+        '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/src/__mocks__/fileMock.ts',
       },
       transform: {
         '^.+\\.(ts|tsx)$': ['ts-jest', {
@@ -16,7 +17,8 @@ export default {
             jsx: 'react-jsx',
             esModuleInterop: true,
             allowSyntheticDefaultImports: true,
-            types: ['jest', '@testing-library/jest-dom', 'node'],
+            // vite/client declares image imports (logo.png) for the type check.
+            types: ['jest', '@testing-library/jest-dom', 'node', 'vite/client'],
             lib: ['ES2022', 'DOM', 'DOM.Iterable'],
           },
         }],

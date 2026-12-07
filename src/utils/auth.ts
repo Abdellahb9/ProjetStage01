@@ -64,7 +64,7 @@ export const authAPI = {
     );
     
     if (!user) {
-      throw new Error('Invalid email or password');
+      throw new Error('E-mail ou mot de passe incorrect.');
     }
     
     return {
@@ -77,15 +77,15 @@ export const authAPI = {
     await delay(1000); // Simulate network delay
     
     if (credentials.password !== credentials.confirmPassword) {
-      throw new Error('Passwords do not match');
+      throw new Error('Les mots de passe ne correspondent pas.');
     }
     
     if (mockUsers.some(u => u.email === credentials.email)) {
-      throw new Error('Email already exists');
+      throw new Error('Un compte existe déjà avec cet e-mail.');
     }
     
     if (mockUsers.some(u => u.username === credentials.username)) {
-      throw new Error('Username already exists');
+      throw new Error('Ce nom d’utilisateur est déjà pris.');
     }
     
     const newUser = {

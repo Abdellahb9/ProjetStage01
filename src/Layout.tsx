@@ -1,6 +1,6 @@
 import { Suspense, useId, useState } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
-import { NavLink, Outlet, Link as RouterLink, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   AppBar,
   Avatar,
@@ -29,8 +29,7 @@ import MenuIcon from '@mui/icons-material/Menu';
 import PeopleOutline from '@mui/icons-material/PeopleOutline';
 import SwapVertOutlined from '@mui/icons-material/SwapVertOutlined';
 import { useAuth } from './contexts/useAuth';
-import { ColorModeToggle, LoadingState } from './components/ui';
-import logo from './logo.png';
+import { Brand, ColorModeToggle, LoadingState } from './components/ui';
 
 const DRAWER_WIDTH = 248;
 
@@ -53,21 +52,6 @@ const NAV_ITEMS: NavItem[] = [
 
 const ROLE_LABEL: Record<string, string> = { admin: 'Administrateur', user: 'Utilisateur' };
 
-function Brand() {
-  return (
-    <Box
-      component={RouterLink}
-      to="/app"
-      sx={{ display: 'flex', alignItems: 'center', gap: 1.25, color: 'text.primary', textDecoration: 'none', borderRadius: 1 }}
-    >
-      <Box component="img" src={logo} alt="" width={32} height={32} sx={{ borderRadius: 1, objectFit: 'contain' }} />
-      <Typography component="span" sx={{ fontWeight: 600, fontSize: '1.0625rem' }}>
-        HP Solutions
-      </Typography>
-    </Box>
-  );
-}
-
 export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
@@ -87,7 +71,7 @@ export default function Layout() {
   const drawer = (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Toolbar sx={{ px: 2.5 }}>
-        <Brand />
+        <Brand to="/app" />
       </Toolbar>
       <Divider />
       <Box component="nav" aria-label="Navigation principale" sx={{ p: 1.5, flex: 1, overflowY: 'auto' }}>
@@ -155,7 +139,7 @@ export default function Layout() {
             <MenuIcon />
           </IconButton>
           <Box sx={{ display: { md: 'none' } }}>
-            <Brand />
+            <Brand to="/app" />
           </Box>
           <Box sx={{ flexGrow: 1 }} />
           <ColorModeToggle />

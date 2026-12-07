@@ -6,6 +6,10 @@ import '@testing-library/jest-dom';
 // @testing-library/dom has config modules of its own.
 jest.mock('./config');
 
+// React Router 7 uses TextEncoder, which Jest's jsdom does not provide.
+import { TextDecoder, TextEncoder } from 'util';
+Object.assign(globalThis, { TextEncoder, TextDecoder });
+
 
 // Mock matchMedia
 Object.defineProperty(window, 'matchMedia', {
