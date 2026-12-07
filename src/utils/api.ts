@@ -65,29 +65,12 @@ export interface InventoryMovement {
   notes: string;
 }
 
-// Utility functions for ID normalization and data transformation
+// Utility functions for ID comparison and data transformation
 
 /** Compares two ids regardless of whether they are stored as strings or numbers. */
 export function sameId(a: Id | null | undefined, b: Id | null | undefined): boolean {
   if (a === null || a === undefined || b === null || b === undefined) return false;
   return String(a) === String(b);
-}
-
-export function normalizeId(id: string | number | null | undefined): number {
-  if (id === null || id === undefined) {
-    throw new Error('ID cannot be null or undefined');
-  }
-  if (typeof id === 'number') {
-    return id;
-  }
-  if (typeof id === 'string') {
-    const parsed = parseInt(id, 10);
-    if (isNaN(parsed)) {
-      throw new Error(`Invalid ID format: ${id}`);
-    }
-    return parsed;
-  }
-  throw new Error(`Invalid ID type: ${typeof id}`);
 }
 
 export function populateOrderItemFromProduct(item: OrderItem, product: ProductData | undefined): OrderItem {

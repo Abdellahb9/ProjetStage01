@@ -163,6 +163,3 @@ export const {
   useGetMovementsQuery,
   useCreateMovementMutation,
 } = api;
-
-
-
