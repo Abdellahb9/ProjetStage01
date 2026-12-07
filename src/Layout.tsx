@@ -1,303 +1,239 @@
-import { useState } from 'react';
-import { 
-  Box, 
-  CssBaseline, 
-  Drawer, 
-  ListItem, 
-  ListItemButton, 
-  ListItemIcon, 
-  ListItemText, 
-  Toolbar, 
+import { Suspense, useId, useState } from 'react';
+import type { MouseEvent, ReactElement } from 'react';
+import { NavLink, Outlet, Link as RouterLink, useNavigate } from 'react-router-dom';
+import {
   AppBar,
-  Typography,
-  IconButton,
-  useTheme,
   Avatar,
+  Box,
+  Button,
+  Divider,
+  Drawer,
+  IconButton,
+  Link,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
   Menu,
   MenuItem,
-  Divider,
-  Chip,
-  Container,
-  Button,
+  Toolbar,
+  Typography,
 } from '@mui/material';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import {
-  Dashboard as DashboardIcon,
-  Inventory as InventoryIcon,
-  People as PeopleIcon,
-  Assessment as AssessmentIcon,
-  Assignment as AssignmentIcon,
-  Timeline as TimelineIcon,
-  Menu as MenuIcon,
-  Logout,
-  Settings,
-} from '@mui/icons-material';
+import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
+import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
+import DashboardOutlined from '@mui/icons-material/DashboardOutlined';
+import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
+import Logout from '@mui/icons-material/Logout';
+import MenuIcon from '@mui/icons-material/Menu';
+import PeopleOutline from '@mui/icons-material/PeopleOutline';
+import SwapVertOutlined from '@mui/icons-material/SwapVertOutlined';
 import { useAuth } from './contexts/useAuth';
-import { motion } from 'framer-motion';
+import { ColorModeToggle, LoadingState } from './components/ui';
 import logo from './logo.png';
 
-const drawerWidth = 260;
+const DRAWER_WIDTH = 248;
 
-interface NavigationItem {
-  text: string;
-  icon: React.ReactElement;
+interface NavItem {
+  label: string;
   path: string;
+  icon: ReactElement;
+  end?: boolean;
   adminOnly?: boolean;
 }
 
-const navItems: NavigationItem[] = [
-  { text: 'Dashboard', icon: <DashboardIcon />, path: '/app' },
-  { text: 'Products', icon: <InventoryIcon />, path: '/app/products' },
-  { text: 'Suppliers', icon: <PeopleIcon />, path: '/app/suppliers', adminOnly: true },
-  { text: 'Orders', icon: <AssignmentIcon />, path: '/app/orders' },
-  { text: 'Movements', icon: <TimelineIcon />, path: '/app/movements' },
-  { text: 'Statistics', icon: <AssessmentIcon />, path: '/app/statistics' },
+const NAV_ITEMS: NavItem[] = [
+  { label: 'Tableau de bord', path: '/app', icon: <DashboardOutlined />, end: true },
+  { label: 'Produits', path: '/app/products', icon: <Inventory2Outlined /> },
+  { label: 'Fournisseurs', path: '/app/suppliers', icon: <PeopleOutline />, adminOnly: true },
+  { label: 'Commandes', path: '/app/orders', icon: <AssignmentOutlined /> },
+  { label: 'Mouvements', path: '/app/movements', icon: <SwapVertOutlined /> },
+  { label: 'Statistiques', path: '/app/statistics', icon: <AssessmentOutlined /> },
 ];
+
+const ROLE_LABEL: Record<string, string> = { admin: 'Administrateur', user: 'Utilisateur' };
+
+function Brand() {
+  return (
+    <Box
+      component={RouterLink}
+      to="/app"
+      sx={{ display: 'flex', alignItems: 'center', gap: 1.25, color: 'text.primary', textDecoration: 'none', borderRadius: 1 }}
+    >
+      <Box component="img" src={logo} alt="" width={32} height={32} sx={{ borderRadius: 1, objectFit: 'contain' }} />
+      <Typography component="span" sx={{ fontWeight: 600, fontSize: '1.0625rem' }}>
+        HP Solutions
+      </Typography>
+    </Box>
+  );
+}
 
 export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [userMenuAnchor, setUserMenuAnchor] = useState<null | HTMLElement>(null);
-  const theme = useTheme();
-  const location = useLocation();
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-
-  const handleDrawerToggle = () => {
-    setMobileOpen(!mobileOpen);
-  };
-
-  const handleUserMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
-    setUserMenuAnchor(event.currentTarget);
-  };
-
-  const handleUserMenuClose = () => {
-    setUserMenuAnchor(null);
-  };
+  const drawerId = useId();
+  const menuId = useId();
+  const menuOpen = Boolean(menuAnchor);
+  const items = NAV_ITEMS.filter((item) => !item.adminOnly || user?.role === 'admin');
 
   const handleLogout = async () => {
-    try {
-      await logout();
-      navigate('/login');
-    } catch (error) {
-      console.error('Logout failed:', error);
-    }
-    setUserMenuAnchor(null);
+    setMenuAnchor(null);
+    await logout();
+    navigate('/login');
   };
 
-  const drawerContent = (
-    <Box px={3} py={2} display="flex" flexDirection="column" height="100%">
-      <Toolbar disableGutters sx={{ mb: 3 }}>
-        <Box
-          component={Link}
-          to="/app"
-          display="flex"
-          alignItems="center"
-          gap={1.5}
-          sx={{ textDecoration: 'none' }}
-        >
-          <Box
-            component="img"
-            src={logo}
-            alt="HP Solutions logo"
-            sx={{ width: 40, height: 40, borderRadius: 2 }}
-          />
-          <Typography variant="h5" fontWeight={700} color="primary.main">
-            HP Solutions
-          </Typography>
-        </Box>
+  const drawer = (
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      <Toolbar sx={{ px: 2.5 }}>
+        <Brand />
       </Toolbar>
-      <Box display="flex" flexDirection="column" gap={1.5} flexGrow={1} overflow="auto" pr={1}>
-        {navItems
-          .filter((item) => !item.adminOnly || user?.role === 'admin')
-          .map((item) => {
-          const isActive = location.pathname === item.path;
-          return (
-            <ListItem key={item.text} disablePadding>
+      <Divider />
+      <Box component="nav" aria-label="Navigation principale" sx={{ p: 1.5, flex: 1, overflowY: 'auto' }}>
+        <List disablePadding sx={{ display: 'grid', gap: 0.5 }}>
+          {items.map((item) => (
+            <ListItem key={item.path} disablePadding>
               <ListItemButton
-                component={Link}
+                component={NavLink}
                 to={item.path}
-                selected={isActive}
+                end={item.end}
+                onClick={() => setMobileOpen(false)}
                 sx={{
-                  borderRadius: 2,
-                  px: 2,
-                  py: 1.5,
-                  gap: 1.5,
-                  transition: 'all 0.2s ease',
-                  backgroundColor: isActive ? 'primary.light' : 'transparent',
-                  color: isActive ? 'primary.contrastText' : 'text.primary',
-                  '&:hover': {
-                    backgroundColor: isActive ? 'primary.main' : 'action.hover',
-                    transform: 'translateX(4px)'
-                  }
+                  py: 1,
+                  color: 'text.secondary',
+                  '& .MuiListItemIcon-root': { color: 'inherit', minWidth: 36 },
+                  '&:hover': { color: 'text.primary' },
+                  '&.active': {
+                    bgcolor: 'action.selected',
+                    color: 'primary.main',
+                    '& .MuiListItemText-primary': { fontWeight: 600 },
+                  },
                 }}
               >
-                <ListItemIcon sx={{ color: isActive ? 'inherit' : 'text.secondary', minWidth: 36 }}>
-                  {item.icon}
-                </ListItemIcon>
-                <ListItemText primaryTypographyProps={{ fontWeight: 600 }} primary={item.text} />
+                <ListItemIcon>{item.icon}</ListItemIcon>
+                <ListItemText primary={item.label} />
               </ListItemButton>
             </ListItem>
-          );
-        })}
-      </Box>
-      <Divider sx={{ my: 3 }} />
-      <Box display="flex" alignItems="center" p={2} borderRadius={2} bgcolor="background.paper" boxShadow="soft">
-        <Avatar sx={{ bgcolor: 'primary.main', width: 40, height: 40, fontWeight: 700 }}>
-          {user?.username?.charAt(0).toUpperCase()}
-        </Avatar>
-        <Box ml={2} flex={1} minWidth={0}>
-          <Typography variant="subtitle1" fontWeight={600} noWrap>
-            {user?.username}
-          </Typography>
-          <Chip
-            label={user?.role}
-            size="small"
-            color={user?.role === 'admin' ? 'warning' : 'primary'}
-            sx={{ mt: 0.5, fontWeight: 600 }}
-          />
-        </Box>
-        <Button onClick={handleLogout} size="small" variant="outlined" sx={{ borderRadius: 2 }}>
-          Logout
-        </Button>
+          ))}
+        </List>
       </Box>
     </Box>
   );
 
   return (
-    <Box sx={{ display: 'flex', bgcolor: 'background.default', minHeight: '100vh' }}>
-      <CssBaseline />
-      
-      <AppBar
-        position="fixed"
+    <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'background.default' }}>
+      <Link
+        href="#contenu"
         sx={{
-          width: { md: `calc(100% - ${drawerWidth}px)` },
-          ml: { md: `${drawerWidth}px` },
+          position: 'fixed',
+          left: 16,
+          top: -100,
+          zIndex: (theme) => theme.zIndex.tooltip + 1,
+          px: 2,
+          py: 1,
           bgcolor: 'background.paper',
-          color: 'text.primary',
-          boxShadow: 'none',
-          borderBottom: `1px solid ${theme.palette.divider}`
+          border: 1,
+          borderColor: 'divider',
+          borderRadius: 1,
+          '&:focus': { top: 12 },
         }}
       >
-        <Toolbar sx={{ justifyContent: 'space-between' }}>
-          <Box display="flex" alignItems="center" gap={2}>
-            <IconButton
-              color="inherit"
-              aria-label="open drawer"
-              edge="start"
-              onClick={handleDrawerToggle}
-              sx={{ display: { md: 'none' } }}
-            >
-              <MenuIcon />
-            </IconButton>
-            <Box
-              component={Link}
-              to="/app"
-              display="flex"
-              alignItems="center"
-              gap={1.5}
-              sx={{ textDecoration: 'none', color: 'inherit' }}
-            >
-              <Box
-                component="img"
-                src={logo}
-                alt="HP Solutions logo"
-                sx={{ width: 32, height: 32, borderRadius: 1 }}
-              />
-              <Typography variant="h6" fontWeight={700} sx={{ display: { xs: 'none', sm: 'block' } }}>
-                HP Solutions
+        Aller au contenu
+      </Link>
+
+      <AppBar position="fixed" sx={{ width: { md: `calc(100% - ${DRAWER_WIDTH}px)` }, ml: { md: `${DRAWER_WIDTH}px` } }}>
+        <Toolbar sx={{ gap: 1 }}>
+          <IconButton
+            edge="start"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Ouvrir le menu"
+            aria-controls={drawerId}
+            aria-expanded={mobileOpen}
+            sx={{ display: { md: 'none' } }}
+          >
+            <MenuIcon />
+          </IconButton>
+          <Box sx={{ display: { md: 'none' } }}>
+            <Brand />
+          </Box>
+          <Box sx={{ flexGrow: 1 }} />
+          <ColorModeToggle />
+          <Button
+            color="inherit"
+            onClick={(event: MouseEvent<HTMLElement>) => setMenuAnchor(event.currentTarget)}
+            aria-label={`Compte : ${user?.username ?? ''}`}
+            aria-haspopup="menu"
+            aria-controls={menuOpen ? menuId : undefined}
+            aria-expanded={menuOpen ? 'true' : undefined}
+            sx={{ gap: 1.25, px: 1, minWidth: 0 }}
+          >
+            <Avatar sx={{ width: 32, height: 32, fontSize: '0.875rem', bgcolor: 'primary.main', color: 'primary.contrastText' }}>
+              {user?.username?.charAt(0).toUpperCase()}
+            </Avatar>
+            <Box sx={{ display: { xs: 'none', sm: 'block' }, textAlign: 'left', lineHeight: 1.2 }}>
+              <Typography component="span" sx={{ display: 'block', fontWeight: 500, fontSize: '0.875rem' }}>
+                {user?.username}
+              </Typography>
+              <Typography component="span" sx={{ display: 'block', color: 'text.secondary', fontSize: '0.8125rem' }}>
+                {ROLE_LABEL[user?.role ?? ''] ?? user?.role}
               </Typography>
             </Box>
-          </Box>
-
-          <Box display="flex" alignItems="center" gap={2}>
-            <Typography variant="body1" sx={{ display: { xs: 'none', sm: 'block' } }}>
-              {user?.username}
-            </Typography>
-            <IconButton
-              color="inherit"
-              onClick={handleUserMenuOpen}
-            >
-              <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main' }}>
-                {user?.username?.charAt(0).toUpperCase()}
-              </Avatar>
-            </IconButton>
-          </Box>
+          </Button>
         </Toolbar>
       </AppBar>
 
       <Menu
-        anchorEl={userMenuAnchor}
-        open={Boolean(userMenuAnchor)}
-        onClose={handleUserMenuClose}
+        id={menuId}
+        anchorEl={menuAnchor}
+        open={menuOpen}
+        onClose={() => setMenuAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        PaperProps={{ sx: { mt: 1 } }}
+        slotProps={{ paper: { variant: 'outlined', sx: { mt: 1, minWidth: 220 } } }}
       >
-        <MenuItem onClick={handleUserMenuClose}>
-          <ListItemIcon>
-            <Settings fontSize="small" />
-          </ListItemIcon>
-          Profile Settings
-        </MenuItem>
+        <Box sx={{ px: 2, py: 1 }}>
+          <Typography sx={{ fontWeight: 600 }}>{user?.username}</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+            {user?.email}
+          </Typography>
+        </Box>
         <Divider />
         <MenuItem onClick={handleLogout}>
           <ListItemIcon>
             <Logout fontSize="small" />
           </ListItemIcon>
-          Logout
+          Se déconnecter
         </MenuItem>
       </Menu>
 
-      <Box
-        component="nav"
-        sx={{ width: { md: drawerWidth }, flexShrink: { md: 0 } }}
-      >
+      <Box sx={{ width: { md: DRAWER_WIDTH }, flexShrink: { md: 0 } }}>
         <Drawer
+          id={drawerId}
           variant="temporary"
           open={mobileOpen}
-          onClose={handleDrawerToggle}
+          onClose={() => setMobileOpen(false)}
           ModalProps={{ keepMounted: true }}
-          sx={{
-            display: { xs: 'block', md: 'none' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth, borderRight: 'none' },
-          }}
+          sx={{ display: { xs: 'block', md: 'none' }, '& .MuiDrawer-paper': { width: DRAWER_WIDTH } }}
         >
-          {drawerContent}
+          {drawer}
         </Drawer>
-        
         <Drawer
           variant="permanent"
-          sx={{
-            display: { xs: 'none', md: 'block' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth, borderRight: 'none' },
-          }}
           open
+          sx={{ display: { xs: 'none', md: 'block' }, '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' } }}
         >
-          {drawerContent}
+          {drawer}
         </Drawer>
       </Box>
 
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          p: { xs: 3, md: 4, lg: 6 },
-          background: (theme) => `linear-gradient(135deg, ${theme.palette.background.default} 0%, ${theme.palette.background.paper} 100%)`
-        }}
-      >
+      <Box component="main" id="contenu" tabIndex={-1} sx={{ flexGrow: 1, minWidth: 0, '&:focus': { outline: 'none' } }}>
         <Toolbar />
-        <Container maxWidth="xl" disableGutters sx={{
-          px: { xs: 1, sm: 2, md: 3 },
-          py: { xs: 0, md: 1 }
-        }}>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
+        <Box sx={{ maxWidth: 1200, mx: 'auto', px: { xs: 2, sm: 3, md: 4 }, py: { xs: 3, md: 4 } }}>
+          <Suspense fallback={<LoadingState />}>
             <Outlet />
-          </motion.div>
-        </Container>
+          </Suspense>
+        </Box>
       </Box>
     </Box>
   );

@@ -1,0 +1,78 @@
+/**
+ * French formatting for numbers, prices and dates (Intl, no hardcoded formats).
+ * Invalid or missing values show as an em dash so tables never render "NaN".
+ */
+
+const LOCALE = 'fr-FR';
+const EMPTY = '—';
+
+const currencyFormat = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR' });
+const wholeCurrencyFormat = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: 'EUR',
+  maximumFractionDigits: 0,
+});
+const numberFormat = new Intl.NumberFormat(LOCALE);
+const percentFormat = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 });
+const signedPercentFormat = new Intl.NumberFormat(LOCALE, {
+  style: 'percent',
+  maximumFractionDigits: 1,
+  signDisplay: 'exceptZero',
+});
+const dateFormat = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+const monthFormat = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric' });
+
+const toNumber = (value: unknown): number | null => {
+  const number = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  return typeof number === 'number' && Number.isFinite(number) ? number : null;
+};
+
+const toDate = (value: unknown): Date | null => {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+/** 1216 -> "1 216,00 €"; `{ whole: true }` -> "1 216 €". */
+export function formatCurrency(value: unknown, options: { whole?: boolean } = {}): string {
+  const number = toNumber(value);
+  if (number === null) return EMPTY;
+  return (options.whole ? wholeCurrencyFormat : currencyFormat).format(number);
+}
+
+/** 1216 -> "1 216". */
+export function formatNumber(value: unknown): string {
+  const number = toNumber(value);
+  return number === null ? EMPTY : numberFormat.format(number);
+}
+
+/** 0.92 -> "92 %". */
+export function formatPercent(ratio: unknown): string {
+  const number = toNumber(ratio);
+  return number === null ? EMPTY : percentFormat.format(number);
+}
+
+/** 0.064 -> "+6,4 %", -0.1 -> "-10 %", 0 -> "0 %". */
+export function formatSignedPercent(ratio: unknown): string {
+  const number = toNumber(ratio);
+  return number === null ? EMPTY : signedPercentFormat.format(number);
+}
+
+/** "2025-11-14" -> "14 nov. 2025". */
+export function formatDate(value: unknown): string {
+  const date = toDate(value);
+  return date === null ? EMPTY : dateFormat.format(date);
+}
+
+/** "2025-11-14" -> "nov. 2025". */
+export function formatMonth(value: unknown): string {
+  const date = toDate(value);
+  return date === null ? EMPTY : monthFormat.format(date);
+}
+
+/** ISO date (YYYY-MM-DD) in local time, for <input type="date"> values and file names. */
+export function toIsoDate(value: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}

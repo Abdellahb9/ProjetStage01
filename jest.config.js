@@ -8,8 +8,6 @@ export default {
       setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
       moduleNameMapper: {
         '^@/(.*)$': '<rootDir>/src/$1',
-        // src/config.ts reads import.meta.env, which Jest (CommonJS) cannot parse.
-        '^(\\.{1,2}/)+config$': '<rootDir>/src/__mocks__/config.ts',
         '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
       },
       transform: {

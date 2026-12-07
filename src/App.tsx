@@ -1,65 +1,68 @@
-import { useState, useMemo } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { ThemeProvider } from '@mui/material/styles';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
+import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { createCustomTheme } from './theme';
+import { theme } from './theme';
 import { store } from './store';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import ErrorBoundary from './components/ErrorBoundary';
-import Layout from './Layout';
-import Dashboard from './pages/Dashboard';
-import Products from './pages/Products';
-import Suppliers from './pages/Suppliers';
-import Statistics from './pages/Statistics';
-import Orders from './pages/Orders';
-import InventoryMovements from './pages/InventoryMovements';
-import Login from './pages/Login';
-import Signup from './pages/Signup';
-import Landing from './pages/Landing';
-import { Box, Button } from '@mui/material';
+import { LoadingState, NotificationProvider } from './components/ui';
+
+// Each page is its own chunk, loaded when its route is first visited.
+const Landing = lazy(() => import('./pages/Landing'));
+const Login = lazy(() => import('./pages/Login'));
+const Signup = lazy(() => import('./pages/Signup'));
+const Layout = lazy(() => import('./Layout'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Products = lazy(() => import('./pages/Products'));
+const Suppliers = lazy(() => import('./pages/Suppliers'));
+const Orders = lazy(() => import('./pages/Orders'));
+const InventoryMovements = lazy(() => import('./pages/InventoryMovements'));
+const Statistics = lazy(() => import('./pages/Statistics'));
 
 export default function App() {
-  const [mode, setMode] = useState<'light' | 'dark'>('light');
-
-  const theme = useMemo(() => createCustomTheme(mode), [mode]);
-
-  const toggleTheme = () => {
-    setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
-  };
-
   return (
     <Provider store={store}>
       <ThemeProvider theme={theme}>
-        <CssBaseline />
+        <CssBaseline enableColorScheme />
         <ErrorBoundary>
           <AuthProvider>
-            <BrowserRouter>
-              <Box sx={{ position: 'fixed', top: 16, right: 16, zIndex: 1301 }}>
-                <Button variant="contained" onClick={toggleTheme}>
-                  Toggle Theme
-                </Button>
-              </Box>
-              <Routes>
-                <Route path="/" element={<Landing />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/signup" element={<Signup />} />
-                <Route path="/app" element={
-                  <ProtectedRoute>
-                    <Layout />
-                  </ProtectedRoute>
-                }>
-                  <Route index element={<Dashboard />} />
-                  <Route path="products" element={<Products />} />
-                  <Route path="suppliers" element={<Suppliers />} />
-                  <Route path="orders" element={<Orders />} />
-                  <Route path="movements" element={<InventoryMovements />} />
-                  <Route path="statistics" element={<Statistics />} />
-                </Route>
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </BrowserRouter>
+            <NotificationProvider>
+              <BrowserRouter>
+                <Suspense fallback={<LoadingState fullPage />}>
+                  <Routes>
+                    <Route path="/" element={<Landing />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/signup" element={<Signup />} />
+                    <Route
+                      path="/app"
+                      element={
+                        <ProtectedRoute>
+                          <Layout />
+                        </ProtectedRoute>
+                      }
+                    >
+                      <Route index element={<Dashboard />} />
+                      <Route path="products" element={<Products />} />
+                      <Route
+                        path="suppliers"
+                        element={
+                          <ProtectedRoute requireAdmin>
+                            <Suppliers />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route path="orders" element={<Orders />} />
+                      <Route path="movements" element={<InventoryMovements />} />
+                      <Route path="statistics" element={<Statistics />} />
+                    </Route>
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
+                </Suspense>
+              </BrowserRouter>
+            </NotificationProvider>
           </AuthProvider>
         </ErrorBoundary>
       </ThemeProvider>

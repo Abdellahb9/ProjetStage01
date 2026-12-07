@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
-import { Box, CircularProgress, Typography } from '@mui/material';
+import { LoadingState } from './ui';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -13,31 +13,16 @@ export default function ProtectedRoute({ children, requireAdmin = false }: Prote
   const location = useLocation();
 
   if (loading) {
-    return (
-      <Box
-        display="flex"
-        flexDirection="column"
-        alignItems="center"
-        justifyContent="center"
-        minHeight="100vh"
-        gap={2}
-      >
-        <CircularProgress size={60} />
-        <Typography variant="h6" color="text.secondary">
-          Loading...
-        </Typography>
-      </Box>
-    );
+    return <LoadingState label="Vérification de la session…" fullPage />;
   }
 
   if (!isAuthenticated) {
-    // Redirect to login page with the current location for redirect after login
+    // Come back to the requested page after login.
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   if (requireAdmin && user?.role !== 'admin') {
-    // Redirect to dashboard if user is not admin
-    return <Navigate to="/" replace />;
+    return <Navigate to="/app" replace />;
   }
 
   return <>{children}</>;

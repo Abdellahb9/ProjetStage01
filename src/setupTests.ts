@@ -1,6 +1,11 @@
 // Adds the jest-dom matchers (toBeInTheDocument, toBeChecked, ...) and their types.
 import '@testing-library/jest-dom';
 
+// src/config.ts reads import.meta.env, which Jest (CommonJS) cannot parse:
+// use src/__mocks__/config.ts instead. Mocked by path, not by name, because
+// @testing-library/dom has config modules of its own.
+jest.mock('./config');
+
 
 // Mock matchMedia
 Object.defineProperty(window, 'matchMedia', {
