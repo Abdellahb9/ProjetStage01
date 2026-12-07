@@ -1,7 +1,6 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { API_BASE_URL } from '../config';
 import type { Id, ProductData, SupplierData, OrderData, InventoryMovement, Category } from '../utils/api';
-
-const API_BASE_URL = 'http://localhost:3001';
 
 export const api = createApi({
   reducerPath: 'api',

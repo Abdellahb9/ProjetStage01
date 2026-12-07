@@ -33,17 +33,16 @@ A modern, responsive inventory management application built with React, TypeScri
 
 - **Frontend**: React 19 + TypeScript
 - **UI Framework**: Material-UI (MUI) v7
-- **Data Grid**: MUI X Data Grid
 - **Routing**: React Router DOM v7
 - **Build Tool**: Vite
-- **Backend**: JSON Server (mock API)
+- **Backend**: JSON Server locally; on Vercel, Vercel Functions (`api/`) with Upstash Redis
 - **Styling**: Emotion (CSS-in-JS)
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js 18+ 
-- npm or yarn
+- Node.js 24 (any version Vite 7 supports works locally: 20.19+ or 22.12+)
+- npm
 
 ### Installation
 
@@ -55,22 +54,37 @@ A modern, responsive inventory management application built with React, TypeScri
 
 2. **Install dependencies**
    ```bash
-   npm install
+   npm ci
    ```
 
-3. **Start the development server**
+3. **Start the mock API server**
+   ```bash
+   npm run server
+   ```
+   json-server writes every change into `db.json`, which is also the initial data
+   on Vercel. Revert it with `git checkout db.json` if you don't want to keep test edits.
+
+4. **Start the development server** (in a separate terminal)
    ```bash
    npm run dev
    ```
 
-4. **Start the mock API server** (in a separate terminal)
-   ```bash
-   npm run server
-   ```
-
 5. **Open your browser**
    - Frontend: http://localhost:5173
-   - API: http://localhost:3001
+   - API: http://localhost:5173/api/products (Vite forwards `/api` to json-server on port 3001)
+
+### Demo accounts
+
+Sign-in is a client-side demo, not real authentication:
+
+| Role  | Email               | Password |
+|-------|---------------------|----------|
+| Admin | admin@inventory.com | admin123 |
+| User  | user@inventory.com  | user123  |
+
+These accounts are part of the JavaScript bundle and the session lives in
+`localStorage`, so anyone can read them or make themselves admin. Accounts made
+with "Sign up" are kept in memory only: they are gone after a page reload.
 
 ## Available Scripts
 
@@ -79,6 +93,41 @@ A modern, responsive inventory management application built with React, TypeScri
 - `npm run build` - Build for production
 - `npm run preview` - Preview production build
 - `npm run lint` - Run ESLint
+- `npm test` - Run the Jest tests (frontend helpers and the API)
+- `npm run type-check` - Type-check the app, the API and the config files
+
+## Environment Variables
+
+See `.env.example`. None are needed for local development.
+
+| Variable | Where | Purpose |
+|----------|-------|---------|
+| `VITE_API_BASE_URL` | Build (frontend) | Optional. API base URL; defaults to `/api` (same origin). |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel Functions | Upstash Redis REST credentials. Set automatically when Upstash for Redis is connected to the Vercel project. `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` also work. |
+
+## Deploying to Vercel
+
+The frontend is a static Vite build. The API is the two functions in `api/`
+(`server/rest.ts` copies json-server's REST behavior), so the app calls `/api/...`
+on its own domain. `vercel.json` sends every other path to `index.html` so that
+deep links such as `/app/products` work on refresh.
+
+Vercel has no persistent disk, so the data lives in **Upstash Redis**:
+
+1. `npx vercel login`, then `npx vercel` in the project folder to link it and make a preview deployment.
+2. In the Vercel dashboard, open the project → **Storage** → **Upstash for Redis** (Marketplace),
+   create a database and connect it to the project (Production and Preview).
+   This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+3. Redeploy (`npx vercel`, then `npx vercel --prod` when it looks right).
+
+On first use, each collection is copied from `db.json` into Redis (keys `inv:products`,
+`inv:suppliers`, ...). After that, Redis is the source of truth; to start over, delete
+those keys in the Upstash console. Without Redis, the API still serves `db.json`
+but answers changes with `503`.
+
+**Security note:** the API has no authentication. Anyone who knows the URL can read
+and change the data. Don't store real or personal data in this deployment without
+adding server-side authentication first.
 
 ## Project Structure
 
@@ -100,7 +149,8 @@ src/
 
 ## API Endpoints
 
-The application uses JSON Server to provide a mock REST API:
+The app calls these under `/api` (json-server locally through the Vite proxy,
+Vercel Functions in production):
 
 - `GET /products` - Get all products
 - `POST /products` - Create a new product
@@ -110,21 +160,27 @@ The application uses JSON Server to provide a mock REST API:
 - `GET /suppliers` - Get all suppliers
 - `POST /suppliers` - Create a new supplier
 - `PUT /suppliers/:id` - Update a supplier
+- `PATCH /suppliers/:id` - Update some fields (used for `productsCount`)
 - `DELETE /suppliers/:id` - Delete a supplier
 
 - `GET /categories` - Get all categories
+- `GET/POST /orders`, `PUT/DELETE /orders/:id` - Orders
+- `GET/POST /inventoryMovements` - Stock movements
+
+Deleting a record sets the matching `<name>Id` field (for example `supplierId`)
+to `null` in the other collections, as json-server does.
 
 ## Data Models
 
 ### Product
 ```typescript
 interface Product {
-  id: number;
+  id: string;
   name: string;
   quantity: number;
   price: number;
   category: string;
-  supplierId: number;
+  supplierId: string;
   description: string;
 }
 ```
@@ -132,7 +188,7 @@ interface Product {
 ### Supplier
 ```typescript
 interface Supplier {
-  id: number;
+  id: string;
   name: string;
   email: string;
   phone: string;
