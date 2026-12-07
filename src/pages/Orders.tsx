@@ -22,7 +22,7 @@ import dayjs from 'dayjs';
 import { useGetOrdersQuery, useGetSuppliersQuery, useUpdateOrderMutation, useCreateOrderMutation, useGetProductsQuery } from '../store/api';
 import { useAuth } from '../contexts/AuthContext';
 import { MenuItem, Select, FormControl, InputLabel, Snackbar, Alert, Dialog, DialogTitle, DialogContent, DialogActions, TextField } from '@mui/material';
-import { calculateOrderTotal, populateOrderItemFromProduct, transformOrderData } from '../utils/api';
+import { calculateOrderTotal, populateOrderItemFromProduct, sameId, transformOrderData } from '../utils/api';
 import type { Id } from '../utils/api';
 
 const statusColors: Record<string, 'default' | 'success' | 'warning' | 'error' | 'info'> = {
@@ -62,7 +62,7 @@ export default function Orders() {
   const displayedOrders = useMemo(() => (canAdminEdit ? transformedOrders : transformedOrders.filter(o => o.createdBy === user?.id)), [transformedOrders, canAdminEdit, user]);
   const selectedOrder = useMemo(() => displayedOrders.find(order => order.id === selectedOrderId) ?? null, [displayedOrders, selectedOrderId]);
 
-  const getSupplierName = (supplierId: Id) => suppliers.find(s => s.id === supplierId)?.name ?? '—';
+  const getSupplierName = (supplierId: Id) => suppliers.find(s => sameId(s.id, supplierId))?.name ?? '—';
 
   const handleStatusChange = async (newStatus: 'En préparation' | 'Livré' | 'En attente' | 'Annulé') => {
     if (!selectedOrder) return;
@@ -101,18 +101,17 @@ export default function Orders() {
         setNewOrder({ ...newOrder, items });
         return;
       }
-      const productId = Number(value);
-      // Compare with both number and string IDs
-      const product = products.find(p => p.id === productId || p.id === String(productId));
+      // Ids may be strings ("1", "3f2a") or numbers; don't force them to numbers.
+      const product = products.find(p => sameId(p.id, value));
       if (!product) {
         // Still update the state but show warning
-        console.warn('Product not found:', productId, 'Available products:', products.map(p => ({ id: p.id, name: p.name })));
+        console.warn('Product not found:', value, 'Available products:', products.map(p => ({ id: p.id, name: p.name })));
         items[index] = { productId: '', name: '', unitPrice: 0, quantity: items[index].quantity };
         setNewOrder({ ...newOrder, items });
         return;
       }
       const populatedItem = populateOrderItemFromProduct(
-        { productId: productId, name: '', unitPrice: 0, quantity: items[index].quantity },
+        { productId: product.id, name: '', unitPrice: 0, quantity: items[index].quantity },
         product
       );
       items[index] = populatedItem;
@@ -163,18 +162,13 @@ export default function Orders() {
       const validItems = newOrder.items
         .filter(i => i.productId !== '' && i.productId !== null && i.quantity > 0)
         .map(i => {
-          const productId = Number(i.productId);
-          if (isNaN(productId)) {
-            throw new Error('Invalid productId');
-          }
-          // Compare with both number and string IDs
-          const product = products.find(p => p.id === productId || p.id === String(productId));
+          const product = products.find(p => sameId(p.id, i.productId));
           if (!product) {
-            throw new Error(`Product with id ${productId} not found`);
+            throw new Error(`Product with id ${i.productId} not found`);
           }
           // Ensure name and unitPrice are populated from product
           const populatedItem = populateOrderItemFromProduct(
-            { productId, name: i.name, unitPrice: i.unitPrice, quantity: i.quantity },
+            { productId: product.id, name: i.name, unitPrice: i.unitPrice, quantity: i.quantity },
             product
           );
           return populatedItem;

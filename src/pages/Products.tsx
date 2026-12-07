@@ -31,7 +31,7 @@ import {
   Delete as DeleteIcon,
   Search as SearchIcon,
 } from '@mui/icons-material';
-import { productAPI, supplierAPI, updateSupplierProductsCount } from '../utils/api';
+import { productAPI, sameId, supplierAPI, updateSupplierProductsCount } from '../utils/api';
 import type { Id, ProductData as Product, SupplierData as Supplier } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -146,7 +146,7 @@ export default function Products() {
       const updatedProducts = await productAPI.getAll();
       
       // Update productsCount for both old and new suppliers if supplier changed
-      if (editingProduct && oldSupplierId !== newSupplierId) {
+      if (editingProduct && !sameId(oldSupplierId, newSupplierId)) {
         if (oldSupplierId) {
           await updateSupplierProductsCount(oldSupplierId, updatedProducts);
         }
@@ -196,8 +196,8 @@ export default function Products() {
 
   const categories = Array.from(new Set(products.map(p => p.category)));
 
-  const getSupplierName = (supplierId: any) => {
-    const supplier = suppliers.find(s => s.id == supplierId);
+  const getSupplierName = (supplierId: Id) => {
+    const supplier = suppliers.find(s => sameId(s.id, supplierId));
     return supplier ? supplier.name : 'Unknown';
   };
 

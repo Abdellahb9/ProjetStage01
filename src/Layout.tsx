@@ -210,7 +210,7 @@ export default function Layout() {
           </Box>
 
           <Box display="flex" alignItems="center" gap={2}>
-            <Typography variant="body1" className="hidden sm:block">
+            <Typography variant="body1" sx={{ display: { xs: 'none', sm: 'block' } }}>
               {user?.username}
             </Typography>
             <IconButton
@@ -231,7 +231,7 @@ export default function Layout() {
         onClose={handleUserMenuClose}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        PaperProps={{ className: 'mt-2' }}
+        PaperProps={{ sx: { mt: 1 } }}
       >
         <MenuItem onClick={handleUserMenuClose}>
           <ListItemIcon>

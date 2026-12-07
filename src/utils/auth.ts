@@ -110,7 +110,8 @@ export const authAPI = {
     if (!token) return null;
     
     // Mock token validation
-    const userId = parseInt(token.split('-')[2]);
+    // Token format: mock-jwt-token-<userId>-<timestamp>, so the user id is the 4th part.
+    const userId = parseInt(token.split('-')[3], 10);
     const user = mockUsers.find(u => u.id === userId);
     if (!user) return null;
     

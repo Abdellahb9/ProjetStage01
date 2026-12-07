@@ -66,6 +66,13 @@ export interface InventoryMovement {
 }
 
 // Utility functions for ID normalization and data transformation
+
+/** Compares two ids regardless of whether they are stored as strings or numbers. */
+export function sameId(a: Id | null | undefined, b: Id | null | undefined): boolean {
+  if (a === null || a === undefined || b === null || b === undefined) return false;
+  return String(a) === String(b);
+}
+
 export function normalizeId(id: string | number | null | undefined): number {
   if (id === null || id === undefined) {
     throw new Error('ID cannot be null or undefined');
@@ -108,7 +115,7 @@ export function transformOrderData(order: OrderData, products: ProductData[]): O
   // Fix missing order item fields from product data
   const fixedItems = order.items.map(item => {
     if (!item.productId || item.name === '' || item.unitPrice === 0) {
-      const product = products.find(p => p.id === item.productId);
+      const product = products.find(p => sameId(p.id, item.productId));
       if (product) {
         return populateOrderItemFromProduct(item, product);
       }
@@ -129,13 +136,14 @@ export function transformOrderData(order: OrderData, products: ProductData[]): O
 }
 
 export function calculateSupplierProductsCount(supplierId: Id, products: ProductData[]): number {
-  return products.filter(p => p.supplierId === supplierId).length;
+  return products.filter(p => sameId(p.supplierId, supplierId)).length;
 }
 
 export async function updateSupplierProductsCount(supplierId: Id, products: ProductData[]): Promise<void> {
   const productsCount = calculateSupplierProductsCount(supplierId, products);
   try {
-    await putData<SupplierData>('suppliers', supplierId, { productsCount });
+    // PATCH merges; PUT would replace the whole supplier with just { productsCount }.
+    await patchData<SupplierData>('suppliers', supplierId, { productsCount });
   } catch (error) {
     console.error(`Error updating productsCount for supplier ${supplierId}:`, error);
   }
@@ -165,46 +173,33 @@ async function fetchSingle<T>(endpoint: string): Promise<T | null> {
   }
 }
 
-async function postData<T>(endpoint: string, data: Omit<T, 'id'>): Promise<T | null> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/${endpoint}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    return await response.json();
-  } catch (error) {
-    console.error(`Error posting to ${endpoint}:`, error);
-    return null;
-  }
+// Write helpers throw on failure (network error or non-2xx status) so the
+// calling page can show an error instead of a false "saved" message.
+async function sendJson<T>(method: 'POST' | 'PUT' | 'PATCH', path: string, data: unknown): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}/${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) throw new Error(`${method} /${path} failed with status ${response.status}`);
+  return (await response.json()) as T;
 }
 
-async function putData<T>(endpoint: string, id: Id, data: Partial<T>): Promise<T | null> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/${endpoint}/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    return await response.json();
-  } catch (error) {
-    console.error(`Error updating ${endpoint}/${id}:`, error);
-    return null;
-  }
+function postData<T>(endpoint: string, data: Omit<T, 'id'>): Promise<T> {
+  return sendJson<T>('POST', endpoint, data);
 }
 
-async function deleteData(endpoint: string, id: Id): Promise<boolean> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/${endpoint}/${id}`, {
-      method: 'DELETE',
-    });
-    return response.ok;
-  } catch (error) {
-    console.error(`Error deleting ${endpoint}/${id}:`, error);
-    return false;
-  }
+function putData<T>(endpoint: string, id: Id, data: Partial<T>): Promise<T> {
+  return sendJson<T>('PUT', `${endpoint}/${id}`, data);
+}
+
+function patchData<T>(endpoint: string, id: Id, data: Partial<T>): Promise<T> {
+  return sendJson<T>('PATCH', `${endpoint}/${id}`, data);
+}
+
+async function deleteData(endpoint: string, id: Id): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/${endpoint}/${id}`, { method: 'DELETE' });
+  if (!response.ok) throw new Error(`DELETE /${endpoint}/${id} failed with status ${response.status}`);
 }
 
 // Product API functions
