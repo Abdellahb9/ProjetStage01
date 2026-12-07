@@ -8,11 +8,10 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          vendor: ['react', 'react-dom'],
+          vendor: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'],
           mui: ['@mui/material', '@mui/icons-material'],
           redux: ['@reduxjs/toolkit', 'react-redux'],
           router: ['react-router-dom'],
-          charts: ['react-window', 'react-window-infinite-loader'],
         }
       }
     },
