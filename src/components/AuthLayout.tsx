@@ -12,7 +12,7 @@ interface AuthLayoutProps {
 
 /** Frame for the login and signup pages: brand bar, then one centered card. */
 export default function AuthLayout({ title, description, children, footer }: AuthLayoutProps) {
-  useDocumentTitle(title);
+  useDocumentTitle(title, description);
 
   return (
     <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>

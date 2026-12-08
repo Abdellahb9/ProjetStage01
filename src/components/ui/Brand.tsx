@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import logo from '../../logo.png';
+import logo from '../../logo.webp';
 
 interface BrandProps {
   /** Where the logo leads: the landing page, or the dashboard inside the app. */

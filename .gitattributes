@@ -1,0 +1,3 @@
+# The Content-Security-Policy in vercel.json allows the inline script of
+# index.html by its hash, which depends on the line endings: keep it in LF.
+index.html text eol=lf
