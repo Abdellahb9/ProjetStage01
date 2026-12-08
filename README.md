@@ -125,6 +125,8 @@ What each role can do, enforced by the API:
 - `npm test` - Run the Jest tests (frontend helpers and the API)
 - `npm run type-check` - Type-check the app, the API and the config files
 
+On every push and pull request, GitHub Actions (`.github/workflows/ci.yml`) runs the lint, the format check, the type check, the tests and the build.
+
 ## Environment Variables
 
 See `.env.example`. None are needed for local development.
