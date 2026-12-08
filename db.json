@@ -1,191 +1,342 @@
 {
   "products": [
     {
-      "name": "Ordinateur Portable",
-      "quantity": 15,
-      "price": 1216,
+      "id": "1",
+      "name": "HP ProBook 450 G10",
       "category": "Informatique",
-      "supplierId": 33,
-      "description": "Ultrabook 14'' i7 16Go RAM",
-      "reorderPoint": 10,
-      "id": "1"
+      "quantity": 14,
+      "price": 890,
+      "supplierId": "1",
+      "reorderPoint": 6,
+      "description": "Portable 15,6 pouces, Core i5, 16 Go de RAM, SSD 512 Go"
     },
     {
-      "name": "Souris sans fil",
-      "quantity": 80,
-      "price": 30,
-      "category": "Accessoires",
-      "supplierId": 1,
-      "description": "Souris ergonomique bluetooth",
-      "reorderPoint": 40,
-      "id": "2"
+      "id": "2",
+      "name": "HP Pro Tower 400 G9",
+      "category": "Informatique",
+      "quantity": 3,
+      "price": 640,
+      "supplierId": "1",
+      "reorderPoint": 5,
+      "description": "Poste de travail, Core i5, 8 Go de RAM, SSD 256 Go"
     },
     {
       "id": "3",
-      "name": "Clavier Mécanique",
-      "quantity": 45,
-      "price": 90,
-      "category": "Accessoires",
-      "supplierId": 1,
-      "description": "Clavier AZERTY switchs rouges",
-      "reorderPoint": 25
+      "name": "Écran HP E24 G5, 24 pouces",
+      "category": "Affichage",
+      "quantity": 18,
+      "price": 189,
+      "supplierId": "4",
+      "reorderPoint": 8,
+      "description": "Full HD, dalle IPS, réglable en hauteur"
     },
     {
       "id": "4",
-      "name": "Écran 27\" 4K",
-      "quantity": 25,
-      "price": 350,
+      "name": "Écran HP E27 G5, 27 pouces",
       "category": "Affichage",
-      "supplierId": 1,
-      "description": "Moniteur IPS 4K HDR",
-      "reorderPoint": 15
+      "quantity": 6,
+      "price": 265,
+      "supplierId": "4",
+      "reorderPoint": 6,
+      "description": "Full HD, dalle IPS, USB-C"
     },
     {
       "id": "5",
-      "name": "Webcam HD",
-      "quantity": 60,
-      "price": 45,
+      "name": "Souris sans fil HP 220",
       "category": "Accessoires",
-      "supplierId": 1,
-      "description": "Webcam 1080p autofocus",
-      "reorderPoint": 30
+      "quantity": 75,
+      "price": 15,
+      "supplierId": "3",
+      "reorderPoint": 30,
+      "description": "Récepteur USB, autonomie de 15 mois"
     },
     {
       "id": "6",
-      "name": "iphone 18",
-      "quantity": 89,
-      "price": 90000,
-      "category": "informatique",
-      "supplierId": 1,
-      "description": "new phone",
-      "reorderPoint": 20
+      "name": "Clavier HP 125 AZERTY",
+      "category": "Accessoires",
+      "quantity": 42,
+      "price": 18,
+      "supplierId": "3",
+      "reorderPoint": 25,
+      "description": "Clavier filaire USB, disposition française"
+    },
+    {
+      "id": "7",
+      "name": "Toner HP 106A noir",
+      "category": "Impression",
+      "quantity": 4,
+      "price": 62,
+      "supplierId": "3",
+      "reorderPoint": 10,
+      "description": "Environ 1 000 pages, pour imprimantes HP Laser 107 et MFP 135"
+    },
+    {
+      "id": "8",
+      "name": "Switch HP Aruba Instant On 1930, 24 ports",
+      "category": "Réseau",
+      "quantity": 7,
+      "price": 310,
+      "supplierId": "2",
+      "reorderPoint": 3,
+      "description": "24 ports Gigabit et 4 ports SFP, administrable"
+    },
+    {
+      "id": "9",
+      "name": "Câble RJ45 Cat6, 3 m",
+      "category": "Réseau",
+      "quantity": 140,
+      "price": 4,
+      "supplierId": "2",
+      "reorderPoint": 50,
+      "description": "Câble réseau blindé, gris"
+    },
+    {
+      "id": "10",
+      "name": "SSD NVMe 512 Go",
+      "category": "Informatique",
+      "quantity": 0,
+      "price": 48,
+      "supplierId": "1",
+      "reorderPoint": 5,
+      "description": "Format M.2 2280, PCIe 4.0"
     }
   ],
   "suppliers": [
     {
-      "id": "33c1",
-      "name": "achraf",
-      "email": "ach@gg.cc",
-      "phone": "76786687678",
-      "address": "fkhbkbf c76",
+      "id": "1",
+      "name": "Atlas Distribution Informatique",
+      "email": "commandes@atlas-distribution.example.com",
+      "phone": "05 22 40 18 60",
+      "address": "112, boulevard Zerktouni, Casablanca",
+      "rating": 4.5,
+      "leadTime": 5,
+      "status": "Actif",
+      "productsCount": 3
+    },
+    {
+      "id": "2",
+      "name": "Sahara Réseaux",
+      "email": "contact@sahara-reseaux.example.com",
+      "phone": "05 28 89 12 40",
+      "address": "27, avenue de Smara, Laâyoune",
       "rating": 4,
-      "productsCount": 0,
+      "leadTime": 3,
+      "status": "Actif",
+      "productsCount": 2
+    },
+    {
+      "id": "3",
+      "name": "Maghreb Bureautique",
+      "email": "ventes@maghreb-bureautique.example.com",
+      "phone": "05 28 22 75 13",
+      "address": "8, rue du Souss, Agadir",
+      "rating": 3.5,
       "leadTime": 7,
-      "status": "Actif"
+      "status": "Surveillance",
+      "productsCount": 3
+    },
+    {
+      "id": "4",
+      "name": "Nord Écrans",
+      "email": "pro@nord-ecrans.example.com",
+      "phone": "05 39 94 30 08",
+      "address": "45, avenue Mohammed V, Tanger",
+      "rating": 4,
+      "leadTime": 10,
+      "status": "Actif",
+      "productsCount": 2
     }
   ],
   "orders": [
     {
       "id": "1",
-      "orderNumber": "ORD-PLACEHOLDER-1",
-      "supplierId": 1,
-      "status": "En préparation",
-      "totalAmount": 0,
-      "expectedDate": "2025-11-15",
-      "createdBy": 1,
-      "createdAt": "2025-11-04T00:00:00.000Z",
-      "items": []
+      "orderNumber": "ORD-1789464000000",
+      "supplierId": "1",
+      "status": "Livré",
+      "totalAmount": 3560,
+      "expectedDate": "2026-09-22",
+      "createdBy": 2,
+      "createdAt": "2026-09-15T09:20:00.000Z",
+      "customerName": "Youssef El Idrissi",
+      "customerPhone": "06 61 24 87 30",
+      "customerAddress": "14, avenue de Smara, Laâyoune",
+      "items": [
+        {
+          "productId": "1",
+          "name": "HP ProBook 450 G10",
+          "quantity": 4,
+          "unitPrice": 890
+        }
+      ]
     },
     {
       "id": "2",
-      "orderNumber": "ORD-PLACEHOLDER-2",
-      "supplierId": 1,
-      "status": "Annulé",
-      "totalAmount": 0,
-      "expectedDate": "2025-11-15",
+      "orderNumber": "ORD-1790949900000",
+      "supplierId": "2",
+      "status": "Livré",
+      "totalAmount": 780,
+      "expectedDate": "2026-10-06",
       "createdBy": 1,
-      "createdAt": "2025-11-04T00:00:00.000Z",
-      "items": []
+      "createdAt": "2026-10-02T14:05:00.000Z",
+      "customerName": "Salma Haddad",
+      "customerPhone": "06 70 18 42 95",
+      "customerAddress": "Hay Al Wahda, bloc C, Laâyoune",
+      "items": [
+        {
+          "productId": "8",
+          "name": "Switch HP Aruba Instant On 1930, 24 ports",
+          "quantity": 2,
+          "unitPrice": 310
+        },
+        {
+          "productId": "9",
+          "name": "Câble RJ45 Cat6, 3 m",
+          "quantity": 40,
+          "unitPrice": 4
+        }
+      ]
     },
     {
       "id": "3",
-      "orderNumber": "ORD-PLACEHOLDER-3",
-      "supplierId": 1,
-      "status": "Annulé",
-      "totalAmount": 0,
-      "expectedDate": "2025-11-15",
-      "createdBy": 1,
-      "createdAt": "2025-11-04T00:00:00.000Z",
-      "items": []
+      "orderNumber": "ORD-1792492800000",
+      "supplierId": "4",
+      "status": "Livré",
+      "totalAmount": 1134,
+      "expectedDate": "2026-11-02",
+      "createdBy": 2,
+      "createdAt": "2026-10-20T10:40:00.000Z",
+      "customerName": "Karim Bennani",
+      "customerPhone": "06 62 55 03 71",
+      "customerAddress": "3, rue Ibn Battouta, Laâyoune",
+      "items": [
+        {
+          "productId": "3",
+          "name": "Écran HP E24 G5, 24 pouces",
+          "quantity": 6,
+          "unitPrice": 189
+        }
+      ]
     },
     {
       "id": "4",
-      "orderNumber": "ORD-1762255904282",
-      "supplierId": 1,
-      "status": "Livré",
-      "totalAmount": 7045,
-      "expectedDate": "2025-11-11",
+      "orderNumber": "ORD-1793896200000",
+      "supplierId": "3",
+      "status": "Annulé",
+      "totalAmount": 620,
+      "expectedDate": "2026-11-12",
       "createdBy": 2,
-      "createdAt": "2025-11-04T11:31:44.282Z",
+      "createdAt": "2026-11-05T16:30:00.000Z",
+      "customerName": "Fatima Zahra Ouali",
+      "customerPhone": "06 68 90 12 44",
+      "customerAddress": "21, boulevard Mohammed VI, Laâyoune",
       "items": [
         {
-          "productId": 4,
-          "name": "Écran 27\" 4K",
-          "quantity": 20,
-          "unitPrice": 350
-        },
-        {
-          "productId": 5,
-          "name": "Webcam HD",
-          "quantity": 1,
-          "unitPrice": 45
+          "productId": "7",
+          "name": "Toner HP 106A noir",
+          "quantity": 10,
+          "unitPrice": 62
         }
       ]
     },
     {
       "id": "5",
-      "orderNumber": "ORD-1762256948806",
-      "supplierId": 1,
-      "status": "Livré",
-      "totalAmount": 25,
-      "expectedDate": "2025-11-11",
+      "orderNumber": "ORD-1795518600000",
+      "supplierId": "1",
+      "status": "En préparation",
+      "totalAmount": 2064,
+      "expectedDate": "2026-12-10",
       "createdBy": 2,
-      "createdAt": "2025-11-04T11:49:08.806Z",
+      "createdAt": "2026-11-24T11:10:00.000Z",
+      "customerName": "Omar Tazi",
+      "customerPhone": "06 64 37 81 09",
+      "customerAddress": "Quartier Moulay Rachid, Laâyoune",
       "items": [
         {
-          "productId": 2,
-          "name": "Souris sans fil",
-          "quantity": 1,
-          "unitPrice": 25
+          "productId": "2",
+          "name": "HP Pro Tower 400 G9",
+          "quantity": 3,
+          "unitPrice": 640
+        },
+        {
+          "productId": "10",
+          "name": "SSD NVMe 512 Go",
+          "quantity": 3,
+          "unitPrice": 48
         }
       ]
     },
     {
       "id": "6",
-      "orderNumber": "ORD-1762280830908",
-      "supplierId": 1,
+      "orderNumber": "ORD-1796118300000",
+      "supplierId": "3",
       "status": "En attente",
-      "totalAmount": 1200,
-      "expectedDate": "2025-11-11",
-      "createdBy": 2,
-      "createdAt": "2025-11-04T18:27:10.908Z",
+      "totalAmount": 660,
+      "expectedDate": "2026-12-12",
+      "createdBy": 1,
+      "createdAt": "2026-12-01T09:45:00.000Z",
+      "customerName": "Nadia Alaoui",
+      "customerPhone": "06 69 14 26 58",
+      "customerAddress": "9, rue de Tarfaya, Laâyoune",
       "items": [
         {
-          "productId": 1,
-          "name": "Ordinateur Portable",
-          "quantity": 1,
-          "unitPrice": 1200
+          "productId": "5",
+          "name": "Souris sans fil HP 220",
+          "quantity": 20,
+          "unitPrice": 15
+        },
+        {
+          "productId": "6",
+          "name": "Clavier HP 125 AZERTY",
+          "quantity": 20,
+          "unitPrice": 18
         }
       ]
     },
     {
-      "id": "c436",
-      "orderNumber": "ORD-1762536181766",
-      "supplierId": "33c1",
-      "status": "Livré",
-      "totalAmount": 1216,
-      "expectedDate": "2025-11-14",
-      "customerName": "hgvbh bhjbj",
-      "customerPhone": "0678787878",
-      "customerAddress": "hahjbj uhjhbj",
+      "id": "7",
+      "orderNumber": "ORD-1796311200000",
+      "supplierId": "2",
+      "status": "En préparation",
+      "totalAmount": 550,
+      "expectedDate": "2026-12-09",
       "createdBy": 2,
-      "createdAt": "2025-11-07T17:23:01.766Z",
+      "createdAt": "2026-12-03T15:20:00.000Z",
+      "customerName": "Hassan Berrada",
+      "customerPhone": "06 61 73 40 22",
+      "customerAddress": "Hay Al Qods, Laâyoune",
       "items": [
         {
-          "productId": 1,
-          "name": "Ordinateur Portable",
-          "unitPrice": 1216,
-          "quantity": 1
+          "productId": "8",
+          "name": "Switch HP Aruba Instant On 1930, 24 ports",
+          "quantity": 1,
+          "unitPrice": 310
+        },
+        {
+          "productId": "9",
+          "name": "Câble RJ45 Cat6, 3 m",
+          "quantity": 60,
+          "unitPrice": 4
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "orderNumber": "ORD-1796464800000",
+      "supplierId": "4",
+      "status": "En attente",
+      "totalAmount": 1060,
+      "expectedDate": "2026-12-19",
+      "createdBy": 2,
+      "createdAt": "2026-12-05T10:00:00.000Z",
+      "customerName": "Youssef El Idrissi",
+      "customerPhone": "06 61 24 87 30",
+      "customerAddress": "14, avenue de Smara, Laâyoune",
+      "items": [
+        {
+          "productId": "4",
+          "name": "Écran HP E27 G5, 27 pouces",
+          "quantity": 4,
+          "unitPrice": 265
         }
       ]
     }
@@ -193,61 +344,120 @@
   "inventoryMovements": [
     {
       "id": "1",
-      "productId": 1,
+      "productId": "1",
       "type": "IN",
-      "quantity": 20,
-      "reference": "PO-2025-001",
-      "date": "2025-09-20",
-      "notes": "Réception partielle"
+      "quantity": 12,
+      "reference": "PO-2026-041",
+      "date": "2026-09-10",
+      "notes": "Réception fournisseur complète"
     },
     {
       "id": "2",
-      "productId": 2,
+      "productId": "1",
       "type": "OUT",
-      "quantity": 12,
-      "reference": "ORD-4587",
-      "date": "2025-09-22",
-      "notes": "Expédition client"
+      "quantity": 4,
+      "reference": "ORD-1789464000000",
+      "date": "2026-09-22",
+      "notes": "Livraison client"
     },
     {
       "id": "3",
-      "productId": 3,
-      "type": "OUT",
-      "quantity": 6,
-      "reference": "ORD-4591",
-      "date": "2025-09-23",
-      "notes": "Kit configuration"
+      "productId": "9",
+      "type": "IN",
+      "quantity": 200,
+      "reference": "PO-2026-047",
+      "date": "2026-10-01",
+      "notes": "Réception complète"
     },
     {
       "id": "4",
-      "productId": 5,
+      "productId": "8",
+      "type": "OUT",
+      "quantity": 2,
+      "reference": "ORD-1790949900000",
+      "date": "2026-10-06",
+      "notes": "Installation réseau chez le client"
+    },
+    {
+      "id": "5",
+      "productId": "9",
+      "type": "OUT",
+      "quantity": 40,
+      "reference": "ORD-1790949900000",
+      "date": "2026-10-06",
+      "notes": "Installation réseau chez le client"
+    },
+    {
+      "id": "6",
+      "productId": "3",
+      "type": "OUT",
+      "quantity": 6,
+      "reference": "ORD-1792492800000",
+      "date": "2026-11-02",
+      "notes": "Livraison client"
+    },
+    {
+      "id": "7",
+      "productId": "7",
       "type": "IN",
-      "quantity": 25,
-      "reference": "PO-2025-002",
-      "date": "2025-09-12",
+      "quantity": 12,
+      "reference": "PO-2026-058",
+      "date": "2026-11-18",
+      "notes": "Réception partielle, 8 toners en attente"
+    },
+    {
+      "id": "8",
+      "productId": "10",
+      "type": "OUT",
+      "quantity": 5,
+      "reference": "ATL-2026-112",
+      "date": "2026-11-28",
+      "notes": "Remplacement de disques à l’atelier"
+    },
+    {
+      "id": "9",
+      "productId": "5",
+      "type": "IN",
+      "quantity": 50,
+      "reference": "PO-2026-063",
+      "date": "2026-12-02",
       "notes": "Réception complète"
+    },
+    {
+      "id": "10",
+      "productId": "7",
+      "type": "OUT",
+      "quantity": 9,
+      "reference": "ATL-2026-118",
+      "date": "2026-12-04",
+      "notes": "Consommables du contrat de maintenance"
     }
   ],
   "categories": [
     {
       "id": "1",
       "name": "Informatique",
-      "description": "Ordinateurs, serveurs, stations"
+      "description": "Ordinateurs portables, postes de travail et stockage"
     },
     {
       "id": "2",
       "name": "Accessoires",
-      "description": "Périphériques et accessoires"
+      "description": "Claviers, souris et petits périphériques"
     },
     {
       "id": "3",
       "name": "Affichage",
-      "description": "Écrans et solutions d'affichage"
+      "description": "Écrans et solutions d’affichage"
     },
     {
       "id": "4",
       "name": "Réseau",
-      "description": "Infrastructure réseau"
+      "description": "Commutateurs, câblage et infrastructure réseau"
+    },
+    {
+      "id": "5",
+      "name": "Impression",
+      "description": "Toners et consommables d’impression"
     }
   ]
 }
