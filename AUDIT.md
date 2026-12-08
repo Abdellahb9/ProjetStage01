@@ -1,300 +1,252 @@
 # Project audit: HP Solutions inventory app
 
-- **Date:** 2026-12-05
-- **Branch:** `fix-and-deploy`
-- **Scope:** analysis only. No application code was changed in this step.
+- **Date:** 2026-12-08
+- **Commit audited:** `679266c` on `main`
+- **Replaces:** the audit of 2026-12-05 (still in git history at `0c0a565`). Everything it listed was fixed in the earlier rounds.
 
-## 1. What the project is
+Each item has an ID. Problems are `P-…`, improvements are `I-…`. Tell me which improvements you want by ID.
 
-| Item | Finding |
+## The project in short
+
+| | |
 |---|---|
-| App | Inventory management: dashboard, products, suppliers, purchase orders, stock movements, statistics, login and signup. The UI is mixed French and English, branded "HP Solutions". |
-| Language | TypeScript 5.8 (strict, `verbatimModuleSyntax`) |
-| Framework | React 19.1 + Vite 7.1 (single-page app, client-side routing with React Router 7 `BrowserRouter`) |
-| UI | MUI 7 (Emotion) plus a little Tailwind 4, framer-motion, and three.js (starfield background on Landing and Login) |
-| State/data | Redux Toolkit + RTK Query (`src/store/api.ts`) **and** a separate `fetch` client (`src/utils/api.ts`). Both are in use. |
-| Backend | **No real backend.** `json-server` serves `db.json` on `http://localhost:3001` (`npm run server`). It reads and writes `db.json` on disk. |
-| Auth | **Mock, client-side only** (`src/utils/auth.ts`): two hardcoded users, and a fake token kept in `localStorage`. |
-| Database | `db.json`, a flat JSON file. No SQLite and no real database. |
-| Package manager | npm (lockfile v3) |
-| Node | No `engines` field. Vite 7 needs Node ≥ 20.19 or ≥ 22.12. The local machine has Node 24.3 and npm 11.4. |
-| Build | `npm run build` = `tsc -b && vite build` → `dist/` |
-| Tests | Jest 29 + ts-jest + Testing Library. 1 test file. |
-| Lint | ESLint 9 flat config (typescript-eslint, react-hooks, react-refresh) |
+| App | Single-page app: React 19, TypeScript 5.8, Vite 7, MUI 7, Redux Toolkit Query, React Router 7 |
+| API | Vercel Functions in `api/` that call `server/rest.ts`. Data is in Upstash Redis, seeded from `db.json`. Without Redis the API serves `db.json` read-only and refuses writes with a 503 |
+| Local API | json-server on port 3001, behind the Vite proxy |
+| Tests | Jest 29: browser tests (jsdom) and API tests (node) |
+| Node | `engines` is `24.x`; checked with Node 24.3 and npm 11.4 |
+| Vercel config | `vercel.json`: the functions include `db.json`, and every path except `/api/…` serves `index.html` |
 
-## 2. Results of the clean install and checks
+## Results of the checks
 
-| Command | Result |
+All commands ran after deleting `node_modules`.
+
+| Check | Result |
 |---|---|
-| `npm ci` (clean) | ❌ **Fails: `ERESOLVE`.** `@testing-library/react@15.0.7` requires React/`@types/react` 18, but the project uses React 19. Vercel's install fails the same way. |
-| `npm ci --legacy-peer-deps` | ✅ Installs (used **only** to keep auditing). 725 packages. Deprecation warnings: `inflight`, `glob@7`, `abab`, `domexception` (all from Jest 29). |
-| `npm run build` | ❌ **Fails: 90 TypeScript errors** (`tsc -b`). |
-| `vite build` alone (bundler step only) | ✅ Builds once the type-check is skipped. Main chunk is 894 kB (250 kB gzipped). Warning: browserslist data is 16 months old. |
-| `npm run lint` | ❌ **28 errors**, 0 warnings |
-| `npm run type-check` | ⚠️ "Passes", but it checks **nothing**: the root `tsconfig.json` has `"files": []`, so `tsc --noEmit` has no input. This script hid the 90 errors. |
-| `npx jest` | ❌ The only test suite fails to compile (`VirtualizedDataGrid.test.tsx`, which tests unused code; see M-4). 0 tests ran. |
-| `npm audit` | ❌ **44 vulnerabilities: 3 critical, 15 high, 24 moderate, 2 low.** Only 5 are in production dependencies (2 high, 3 moderate). |
-| Case-sensitive imports | ✅ All relative imports match the exact filename case (checked with a script). |
+| `npm ci` | OK: 677 packages in 116 s. Warnings: 5 deprecated packages from the Jest 29 chain (`inflight`, `glob@7`, `abab`, `domexception`, `whatwg-encoding`) and `eslint@9.39.5`, which npm says is no longer supported |
+| `npm run build` | OK, no warnings |
+| `npm run lint` | OK: 0 errors, 0 warnings |
+| `npm run type-check` | OK: 0 errors |
+| `npm test` | OK: 11 suites, 70 tests passed |
+| `npm audit` | 19 moderate, 0 high, 0 critical. All are in development tools (the Jest 29 chain), none in the shipped app |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+| Secrets search | No keys, tokens or private keys in the files or the git history. The only env file ever committed is `.env.example`, which holds names only. The demo passwords are in the code on purpose (see P-02) |
+| Import case check | 195 relative imports in 75 files, all match the file names exactly (Vercel builds on Linux, where case matters) |
+| Layout at 375, 768 and 1280 px | No horizontal page scroll. Wide tables scroll inside their own box |
 
-### TypeScript errors by file (90 in total)
+### Bundle size (production build)
 
-| File | Count | Cause |
+| Chunk | Size | Gzip |
 |---|---|---|
-| `src/pages/Statistics.tsx` | 28 | MUI v7 `Grid` no longer has `item`/`xs`/`md` props (24). Unused `useMemo`, `theme`, `movements`, `event` (4). |
-| `src/store/api.ts` | 16 | Unused `result`/`error` callback parameters |
-| `src/pages/OptimizedProducts.tsx` | 13 | Old `Grid` API, missing `Card`/`CardContent` imports, string/number mismatches *(unused file)* |
-| `src/pages/OptimizedDashboard.tsx` | 7 | Old `Grid` API, unused import *(unused file)* |
-| `src/pages/Signup.tsx` | 5 | Old `Grid` API |
-| `src/pages/Products.tsx` | 5 | `supplierId` handled as a string while typed as a number |
-| `src/pages/Orders.tsx` | 3 | String/number ID comparisons, and the order payload has customer fields that are not in `OrderData` |
-| `src/components/ErrorBoundary.tsx` | 3 | `ErrorInfo`/`ReactNode` need `import type`; unused `React` |
-| `ProtectedRoute.tsx`, `AuthContext.tsx`, `ChartThemeProvider.tsx`, `store/hooks.ts` | 1 each | `ReactNode`/`TypedUseSelectorHook` need `import type` |
-| `src/components/StarfieldBackground.tsx` | 1 | `three` has no type definitions (`@types/three` missing) |
-| `src/components/VirtualizedDataGrid.tsx` | 1 | `FixedSizeList` was removed in react-window v2 *(unused file)* |
-| `src/theme.ts` | 1 | `textTransform: 'none'` is inferred as `string` |
-| `src/pages/Suppliers.tsx` | 1 | The status type says `'Inactif'`, but the options and model use `'Suspendu'` |
-| `src/hooks/usePerformanceMonitor.ts`, `src/store/selectors.ts` | 1 each | Unused variable or import *(unused files)* |
+| mui | 358.8 kB | 110.4 kB |
+| vendor | 209.0 kB | 65.2 kB |
+| index (app shell) | 74.3 kB | 25.7 kB |
+| router | 52.0 kB | 18.4 kB |
+| redux | 35.1 kB | 13.2 kB |
+| Largest page (Orders) | 15.3 kB | 5.8 kB |
+| CSS | 8.9 kB | 1.2 kB |
 
-### Lint errors (28)
+About 272 kB of gzipped JavaScript in all. The home page loads about 233 kB of it. There are 48 font files (IBM Plex subsets); the browser downloads only the ones a page uses.
 
-| File | Errors |
-|---|---|
-| `src/pages/Orders.tsx` | 6 (5 × `any`, 1 unused `e`) |
-| `src/pages/Products.tsx` | 3 (2 unused `error`, 1 `any`) |
-| `src/pages/Statistics.tsx` | 3 unused variables |
-| `src/pages/Suppliers.tsx` | 3 unused `e` |
-| `src/utils/auth.ts` | 3 unused destructured `password` |
-| `src/contexts/AuthContext.tsx` | 3 (2 useless try/catch, 1 react-refresh export) |
-| `src/pages/OptimizedProducts.tsx` | 2 *(unused file)* |
-| `ChartThemeProvider.tsx`, `usePerformanceMonitor.ts`*, `OptimizedDashboard.tsx`*, `setupTests.ts` (namespace), `store/selectors.ts`* | 1 each (* = unused file) |
+### Lighthouse "before"
+
+Lighthouse 13.7 with the local Chrome, run against `vite preview` (port 4173) and json-server. The signed-in pages were measured with the demo admin account. "Mobile" is Lighthouse's default throttled phone.
+
+| Page | Device | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|---|
+| `/` | mobile | **70** | 100 | 100 | 92 | 3.8 s | 770 ms | 0 |
+| `/` | desktop | 100 | 100 | 100 | 92 | 0.8 s | 10 ms | 0 |
+| `/login` | mobile | **70** | 100 | 100 | 92 | 3.6 s | 880 ms | 0 |
+| `/login` | desktop | 100 | 100 | 100 | 92 | 0.8 s | 10 ms | 0 |
+| `/app` | mobile | 84 | 100 | 100 | 92 | 1.7 s | 610 ms | 0 |
+| `/app` | desktop | 100 | **96** | 100 | 92 | 0.5 s | 10 ms | 0 |
+| `/app/products` | mobile | 81 | 100 | 100 | 92 | 1.9 s | 780 ms | 0 |
+| `/app/products` | desktop | 100 | **97** | 100 | 92 | 0.5 s | 40 ms | 0 |
+
+Notes:
+
+- SEO is 92 everywhere for one reason: there is no `robots.txt` (P-11).
+- The desktop accessibility points are lost on one color pair in dark mode (P-08).
+- `vite preview` sends files uncompressed, while Vercel compresses them. Real mobile scores on Vercel should be a little higher. The "after" run will use the same setup so the two can be compared.
+- Lighthouse 13 also shows a new "agentic browsing" score (50: no `llms.txt`). It is not part of the brief, so it is not counted here.
 
 ---
 
-## 3. Findings
+## Part 1: Problems
 
-Items marked **🔺 MAJOR** need a major version upgrade, and items marked **🔶 BIG** need a large change or a decision from you.
+### Critical
 
-### 🔴 Critical: install, build or deployment is impossible
+#### P-01. Anyone can change or delete all the data through the API
 
-**C-1. A clean install fails (`ERESOLVE`).**
-- Files: `package.json`, `package-lock.json`
-- Problem: `@testing-library/react@15` only supports React 18.
-- Fix: upgrade to `@testing-library/react@16` and add the `@testing-library/dom` peer. **🔺 MAJOR**, but dev/test only, with no effect on the app.
+- **Where:** `server/rest.ts`, `api/[collection].ts`, `api/[collection]/[id].ts`
+- **What:** The API checks no login. Once Upstash is connected, anyone who knows the URL can send `POST`, `PUT`, `PATCH` or `DELETE` to `/api/products`, `/api/orders` and the others, without using the app. The sign-in in the app only hides screens (P-02); it does not protect the data.
+- **Fix plan:**
+  1. Before going public, at least: turn on Vercel Deployment Protection so only people you invite can open the deployment, or keep production read-only (no Upstash) and show it as a demo.
+  2. The real fix is I-01: the server checks a signed login token on every write, and admin-only data needs the admin role.
+- **Needs your OK:** yes, I-01 is a large change. Step 1 needs nothing from me except your choice.
 
-**C-2. The build fails with 90 TypeScript errors.**
-- Files: see the table above.
-- Fix:
-  - Use `import type` for type-only imports.
-  - Prefix unused callback parameters with `_` or remove them.
-  - Migrate `Grid` to the v7 API (`size={{ xs: 12, md: 6 }}`).
-  - Add `@types/three` (dev).
-  - Type the theme's `textTransform` as a literal.
-  - Fix the ID and status types (see H-3 and L-3).
-  - Delete the unused files rather than repair them (M-4).
-- No `any` or `@ts-ignore` is planned.
+### High
 
-**C-3. The backend URL is hardcoded to `http://localhost:3001`.**
-- Files: `src/utils/api.ts:1`, `src/store/api.ts:4`. The URL ends up in the production JS bundle.
-- Problem: on Vercel, every request would go to the visitor's own computer, so the app would load with no data.
-- Fix: read one `VITE_API_BASE_URL` (or a same-origin `/api`) from a single `src/config.ts`, and add `.env.example`.
+#### P-02. Sign-in happens only in the browser
 
-**C-4. json-server cannot run on Vercel.** **🔶 BIG / decision needed**
-- Files: `package.json` (`server` script), `db.json`
-- Problem: Vercel hosts static files and short-lived serverless functions. There is no long-running process and no writable persistent disk, so `db.json` writes would be lost. You need to choose a backend option (see section 4).
+- **Where:** `src/utils/auth.ts`, `src/contexts/AuthContext.tsx`, `src/components/ProtectedRoute.tsx`
+- **What:**
+  - The demo accounts and their passwords are inside the JavaScript sent to every visitor. They are also printed on the Login page, on purpose, for the demo.
+  - The "token" is the text `mock-jwt-token-<user id>-<time>` in `localStorage`. Anyone can type one by hand and be admin.
+  - Admin-only pages (Fournisseurs) are hidden in the browser only.
+- **Fix plan:** fine for a demo if it is labeled as one. A real fix comes with I-01 (accounts on the server, hashed passwords, signed tokens).
+- **Needs your OK:** yes, for I-01.
 
-### 🟠 High
+#### P-03. Accounts made with "Créer un compte" disappear on reload
 
-**H-1. Every page refresh logs you out.**
-- File: `src/utils/auth.ts:113`
-- Problem: the token `mock-jwt-token-<id>-<time>` is parsed with `split('-')[2]`, which gives `"token"`, not the id. So `getCurrentUser()` always returns `null`, and reloading any `/app/...` page sends you back to `/login`.
-- Fix: read index `[3]` (one-line change).
+- **Where:** `src/utils/auth.ts:76-105` (sign-up) and `:113-124` (current user)
+- **What:** A new account is kept only in memory. After a page reload the user is signed out, and they cannot sign in again because the account is gone.
+- **Fix plan:** small fix now: keep demo sign-ups in `localStorage` so they survive a reload on that browser. A full fix stores accounts on the server (I-01).
+- **Needs your OK:** no, for the small fix.
 
-**H-2. Page layout is broken by the MUI v7 `Grid` API change.**
-- Files: `src/pages/Statistics.tsx`, `src/pages/Signup.tsx`
-- Problem: MUI 7 silently ignores `item`/`xs`/`md`, so these grids lose their column widths.
-- Fix: same as C-2 (`size` prop). The other pages already use `size`.
+### Medium
 
-**H-3. IDs are strings in the data but numbers in the code.**
-- Files: `db.json`, `src/utils/api.ts` (types, `calculateSupplierProductsCount`, `transformOrderData`), `src/pages/Products.tsx`, `src/pages/Orders.tsx`, `src/pages/Suppliers.tsx`
-- Problem: json-server v1 creates string ids (`"1"`, `"33c1"`), but the types say `number` and the code compares with `===`. Effects:
-  - Supplier product counts are always 0, so the code falls back to a value that is also wrong.
-  - Order lines that need repair are dropped because their product is "not found".
-  - Supplier names show "Unknown" or "—".
-- Fix: add an `Id = string | number` type and one `sameId(a, b)` helper (compares with `String(a) === String(b)`), and use it at the roughly 8 comparison points. Behavior otherwise stays the same.
+#### P-04. No security headers
 
-**H-4. The data API has no authentication.** **🔶 BIG if fully fixed**
-- File: the backend (json-server)
-- Problem: once the API is public, anyone can read, edit or delete all data by calling it directly. The admin/user roles exist only in the browser.
-- Fix: for a demo, accept the risk and restrict who can open the site, for example with Vercel Deployment Protection. A real fix means server-side authentication, which is a big change (see section 4).
+- **Where:** `vercel.json`
+- **What:** None of these are sent: `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, and `frame-ancestors` / `X-Frame-Options`. Without them, another site can, for example, show the app inside a frame.
+- **Fix plan:** add a `headers` block to `vercel.json` (I-02). The content security policy has to allow the small inline theme script in `index.html` (by its hash) and the inline styles that MUI writes.
+- **Needs your OK:** no.
 
-**H-5. Demo passwords are bundled in the client JS.**
-- File: `src/utils/auth.ts:27-44`
-- Problem: `admin@inventory.com` / `admin123` and `user@inventory.com` / `user123` are readable by anyone in the shipped bundle. Anyone can also become admin by editing `localStorage`. These are demo credentials, **not** real secrets.
-- Fix: keep them as an openly documented demo login (recommended), or replace the mock auth with real auth (**🔶 BIG**).
+#### P-05. Unknown addresses go to the home page without a word
 
-**H-6. Vulnerable runtime dependencies.**
-- Files: `package.json`, `package-lock.json`
-- Problem:
-  - `react-router`/`react-router-dom` 7.8.2 has high-severity advisories, fixed in 7.18.5 and later, within the current `^7` range.
-  - `vite` 7.1.3 has high-severity dev-server advisories, fixed in 7.3.7 and later, within range.
-- Fix: `npm audit fix` (no major upgrades needed).
+- **Where:** `src/App.tsx:62` (`<Route path="*" element={<Navigate to="/" replace />} />`)
+- **What:** A wrong or old link such as `/app/produits` lands on the home page with no message, so the user cannot tell the link was wrong.
+- **Fix plan:** a "Page introuvable" page with links back to the dashboard and the home page (I-03).
+- **Needs your OK:** no.
 
-**H-7. Vulnerable dev and build tooling: 3 critical and about 13 high.**
-- Packages: `tar` (via `@tailwindcss/oxide`), `handlebars` (via `ts-jest`), `cross-spawn`, `rollup`, `minimatch`, `picomatch`, `postcss`, `nanoid`, `ws`, `form-data`, `js-yaml`, `flatted`, `brace-expansion`, `browserslist`, `source-map-js`
-- Fix: `npm audit fix` resolves all of these within the current majors. The remaining moderate advisories come from the Jest 29 tool chain (`glob`, `babel-plugin-istanbul`, and others) and need **🔺 MAJOR** Jest 30 (dev only, optional).
+#### P-06. Slow first load on phones (Performance 70)
 
-**H-8. No SPA rewrite.**
-- Problem: refreshing or opening `/login` or `/app/products` directly on Vercel returns a 404, because only `/` maps to `index.html`.
-- Fix: add a minimal `vercel.json` with one rewrite to `/index.html`. If a backend lives under `/api`, the rewrite excludes it.
+- **Where:** `/` and `/login`, mobile
+- **What:** LCP is 3.6–3.8 s and Total Blocking Time is 770–880 ms. The causes Lighthouse names:
+  - about 85 KiB of JavaScript that the page loads but does not use: the store, the data layer and the router load before the first screen
+  - the logo is an 83 kB PNG shown at 32 px, and the favicon is the same file (P-07)
+- **Fix plan:** I-05 (images) and I-06 (lighter public pages). Target 90+.
+- **Needs your OK:** no.
 
-**H-9. The git remote `origin` points to an unrelated repo.**
-- Problem: `origin` is `github.com/Abdellahb9/PR01-PostureCoach`, a different project with no shared history.
-- Fix: don't push or pull there. Vercel CLI deploys don't need git. Point `origin` at the right repo, or remove it, when convenient. Up to you.
+#### P-07. Heavy logo and favicon, no icons for phones
 
-### 🟡 Medium
+- **Where:** `src/logo.png`, `public/favicon.png` (83,497 bytes each), `index.html`
+- **What:** A 32 px logo should weigh a few kB. There is no `apple-touch-icon` for the iPhone home screen and no SVG favicon.
+- **Fix plan:** I-05.
+- **Needs your OK:** no.
 
-**M-1. Save and delete failures are reported as success.**
-- Files: `src/utils/api.ts:138-201`, `src/pages/Products.tsx:122-181`, `src/pages/Dashboard.tsx`
-- Problem: the `fetch` helpers catch every error and return `null`, `[]` or `false`. So `Products` shows "Product created/updated/deleted successfully!" even when the server is down, and the Dashboard silently shows zeros.
-- Fix: have the write helpers throw on failure so the existing `catch` blocks show the error snackbar. Keep the read fallbacks, but log them.
+#### P-08. One text color fails contrast in dark mode
 
-**M-2. The `type-check` script checks nothing.**
-- File: `package.json`
-- Fix: change it to `tsc -b` (the same check the build runs).
+- **Where:** `src/Layout.tsx:91-95` (selected item in the sidebar)
+- **What:** In dark mode the selected menu item is `#9AA8FF` on its highlighted background: 4.36:1, below the required 4.5:1. This is the only accessibility point Lighthouse found.
+- **Fix plan:** use a lighter text color or a weaker highlight in dark mode, then check the ratio again.
+- **Needs your OK:** no.
 
-**M-3. The test suite is broken.**
-- Files: `src/components/__tests__/VirtualizedDataGrid.test.tsx`, `jest.config.js`
-- Problem: the only test covers an unused component written for react-window v1. The coverage threshold (70%) can never be met.
-- Fix: delete it together with the unused component (M-4). Add a small test for the real pure helpers (`calculateOrderTotal`, `transformOrderData`, `sameId`) so the suite means something, and lower or remove the global coverage threshold.
+#### P-09. Fake waits in the sign-in code
 
-**M-4. Unused, broken "optimized" code (23 of the 90 build errors).**
-- Files (nothing in the app imports them):
-  - `src/pages/OptimizedDashboard.tsx`
-  - `src/pages/OptimizedProducts.tsx`
-  - `src/components/VirtualizedDataGrid.tsx` and its test
-  - `src/hooks/usePerformanceMonitor.ts`
-  - `src/store/selectors.ts`
-  - `src/store/inventorySlice.ts` (registered in the store but only read by the files above)
-  - `src/components/BarcodeScanner.tsx`
-  - `src/utils/typeGuards.ts`
-  - Unused helpers `normalizeId` and `categoryAPI`
-- Fix: **delete them (recommended)**. Git history keeps them. The alternative is to repair code that never runs.
+- **Where:** `src/utils/auth.ts:60, 77, 109, 114`
+- **What:** The mock code waits on purpose: 1 s to sign in, 1 s to create an account, 0.5 s to sign out, and 0.5 s on every visit to `/app` before the app knows who you are. The last one adds half a second of spinner to every visit.
+- **Fix plan:** remove the waits. The buttons already show their own loading state.
+- **Needs your OK:** no.
 
-**M-5. Inconsistent seed data.**
-- File: `db.json`
-- Problem: products and orders point to supplier ids `1` and `33`, but the only supplier has id `"33c1"`. Most rows show an unknown supplier.
-- Fix: needs your input, either restore a matching supplier or re-link to `"33c1"`. Not changed without your OK.
+#### P-10. The demo data has test records and broken links
 
-**M-6. No `engines` field.**
-- File: `package.json`
-- Fix: add `"engines": { "node": "24.x" }` (current LTS, supported by Vercel and by Vite 7).
+- **Where:** `db.json`. This is also the data that fills Upstash on the first deploy.
+- **What:**
+  - The only supplier is a test record: name "achraf", e-mail "ach@gg.cc", address "fkhbkbf c76".
+  - One order has the customer "hgvbh bhjbj".
+  - Three orders `ORD-PLACEHOLDER-1/2/3` have no items and a total of 0, and point to supplier `1`, which does not exist, so the app shows "—".
+- **Fix plan:** replace them with believable demo data for HP TECHNOLOGY (I-12). You said not to remove content without asking, so this waits for you.
+- **Needs your OK:** yes.
 
-**M-7. `json-server` is in `dependencies`.**
-- File: `package.json`
-- Problem: it is a dev and mock tool.
-- Fix: move it to `devDependencies`, depending on the backend option.
+### Low
 
-**M-8. Unused dependencies.**
-- File: `package.json`
-- Packages: `@mui/x-data-grid`, `html5-qrcode`, `workbox-window`, `react-window`, `react-window-infinite-loader`, `immer`, `reselect`, `@tailwindcss/typography` (also flagged by audit), and the deprecated `@types/testing-library__jest-dom` stub.
-- Fix: remove them. `vite.config.ts` → `manualChunks.charts` must be removed at the same time, because it lists react-window and the build would fail once those packages are gone.
+#### P-11. No `robots.txt`
 
-### 🟢 Low
+- **Where:** `public/`
+- **What:** `/robots.txt` returns the app's HTML page, so search engines get no instructions. This is the only SEO point Lighthouse found.
+- **Fix plan:** add `public/robots.txt`, part of I-04.
+- **Needs your OK:** no.
 
-**L-1. Mismatched Tailwind setup.**
-- Files: `src/index.css`, `tailwind.config.js`, `src/Layout.tsx:213`
-- Problem:
-  - `@tailwind base/components` is v3 syntax and produces nothing in v4. Only utilities are emitted and there is no preflight, which is fine with MUI's `CssBaseline`.
-  - `tailwind.config.js` is never loaded, and it uses `require` inside an ES module.
-  - `sm:block` is never generated, so the username in the top bar is always hidden.
-- Fix: keep the current behavior (no preflight). Remove the dead config, and swap that one class for MUI `sx` display breakpoints.
+#### P-12. Old code that nothing uses, and errors it hides
 
-**L-2. Deprecated MUI props** (still work in v7, removed in v9).
-- Files: `Layout.tsx`, `Dashboard.tsx`, `Login.tsx`, `Signup.tsx`, `Products.tsx`, `Orders.tsx`, `Suppliers.tsx`
-- Props: `InputProps`, `inputProps`, `InputLabelProps`, `PaperProps`, `primaryTypographyProps`
-- Fix: optional. Move to `slotProps` only if MUI is upgraded.
+- **Where:** `src/utils/api.ts:135-234`
+- **What:**
+  - `productAPI`, `supplierAPI`, `categoryAPI`, `orderAPI`, `movementAPI` and their `fetch` helpers (about 100 lines) are not used anywhere. The app loads data through Redux Toolkit Query in `src/store/api.ts`.
+  - The unused read helpers also hide errors: they log to the console and return an empty list.
+- **Fix plan:** delete the unused code (I-10). The features themselves do not change.
+- **Needs your OK:** yes, it is code removal (no feature is removed).
 
-**L-3. Type-only mismatches.**
-- Files: `Suppliers.tsx:237`, `Orders.tsx:316-328`
-- Problem: the status union is wrong, and the order customer fields are read through `as any`.
-- Fix: correct the union and add optional `customerName`, `customerPhone` and `customerAddress` to `OrderData`.
+#### P-13. A failed update of a supplier's product count is silent
 
-**L-4. Lint-only issues.**
-- Files: `AuthContext.tsx`, `ChartThemeProvider.tsx`, `setupTests.ts`, pages
-- Problem: useless try/catch, a hook and a component exported from the same file (react-refresh), a namespace declaration, unused variables.
-- Fix: fix each one. The hook export (`useAuth`) can move to its own file, or keep a one-line documented rule exception. You'll be told which.
+- **Where:** `src/utils/api.ts:125-133`, `src/pages/Products.tsx:116`
+- **What:** After a product is saved, the app updates the supplier's `productsCount`. If that request fails, the error goes only to the console. The product is saved, but the count can stay wrong with no message.
+- **Fix plan:** show a warning if it fails, or count the products when the page loads instead of storing the number (I-10).
+- **Needs your OK:** no.
 
-**L-5. `process.env.NODE_ENV` in browser code.**
-- Files: `ErrorBoundary.tsx`, `store/index.ts`
-- Problem: it works because Vite replaces it, but the Vite way is `import.meta.env.DEV`/`PROD`.
-- Fix: optional swap.
+#### P-14. A label that reads as a contradiction
 
-**L-6. Large bundle.**
-- Problem: three.js is in the main 894 kB chunk.
-- Fix: optional `React.lazy` for the starfield. Out of scope unless you want it.
+- **Where:** `src/pages/Statistics.tsx:129`, `src/utils/stats.ts:39`
+- **What:** "Stock bas" says "Au niveau du seuil ou en dessous", but it does not count products at zero, which are in "En rupture". The page can show "Stock bas 0" next to "En rupture 1".
+- **Fix plan:** change the hint to "Au seuil ou en dessous, hors rupture".
+- **Needs your OK:** no.
 
-**L-7. Small leftovers.**
-- Default page title "Vite + React + TS" and the Vite favicon (`index.html`)
-- The README says Node 18+ (wrong for Vite 7)
-- `.vscode/launch.json` points to port 8080
-- Stale planning docs: `IMPLEMENTATION_GUIDE.md`, `PERFORMANCE_ANALYSIS_AND_ROADMAP.md`, `.kiro/`
-- An untracked and stale `dist/` (an older Bootstrap-era build)
-- Old browserslist data
+#### P-15. Out-of-date documents in the repo
 
-**L-8. Mock-auth limits.**
-- Files: `src/utils/auth.ts`, `App.tsx`
-- Problem:
-  - Signed-up users live only in memory and are lost on reload.
-  - `/app/suppliers` is hidden in the menu for the "user" role but is still reachable by URL (`ProtectedRoute requireAdmin` is never used).
-- Fix: keep as is (demo), or protect the route. Behavior change, so your call.
+- **Where:** `.kiro/specs/project-fixes/` (3 files), `PERFORMANCE_ANALYSIS_AND_ROADMAP.md`
+- **What:** They describe the app before the fixes and the redesign, and contradict the README.
+- **Fix plan:** delete them or move them to `docs/archive/` (I-11).
+- **Needs your OK:** yes.
+
+#### P-16. Development tools with known advisories
+
+- **Where:** `package.json` (devDependencies)
+- **What:**
+  - Jest 29 brings in old packages with 19 moderate advisories and the deprecation warnings during install. The fix is Jest 30, a major version.
+  - ESLint 9.39.5 is no longer supported; ESLint 10 is a major version.
+  - None of this is in the app that visitors download.
+- **Fix plan:** I-13 (Jest 30) and I-14 (ESLint 10).
+- **Needs your OK:** yes, both are major upgrades.
+
+### Checked and fine
+
+- `localhost` appears only in the Vite dev proxy, the README and an API test. No hard-coded local address is in the app.
+- No deprecated MUI props: `ModalProps` on the Drawer is still current in MUI 7.
+- `console.error` is used only where it belongs: the server log in `server/rest.ts`, and the error screen in development. The other calls are part of P-12 and P-13.
+- Every page has its own title. The language is set to French, and the theme color follows light and dark mode.
+- Vercel: Node 24 is supported, the SPA rewrite is in place, and the API functions include `db.json`. No `vercel.json` change is needed to deploy, other than the headers (I-02).
 
 ---
 
-## 4. Deploying to Vercel
+## Part 2: Improvements
 
-| Check | Status |
-|---|---|
-| Clean install + build with 0 errors | ❌ → fixed by C-1, C-2 |
-| Node version pinned | ❌ → M-6 |
-| Case-sensitive import paths | ✅ |
-| Secrets in code | ✅ none (only demo passwords, H-5). No `.env` files existed. `.gitignore` now covers `.env*` and `.vercel`. |
-| Hardcoded `localhost` | ❌ → C-3 |
-| SPA rewrite | ❌ → H-8 |
-| Long-running server | ❌ json-server → C-4 |
-| Files written to disk / SQLite | ⚠️ json-server writes to `db.json`, which **won't persist on Vercel** |
+Effort: **S** = under an hour, **M** = a few hours, **L** = a day or more.
 
-### Backend options (C-4): **your decision**
+| ID | What | Why | Effort | Ask first? |
+|---|---|---|---|---|
+| I-01 | Real sign-in on the server: accounts stored in Redis with hashed passwords, a signed token, and the API checks it on every write; admin-only data needs the admin role | Fixes P-01, P-02 and P-03 for real. Without it, a public deployment can be wiped by anyone | L | **Yes:** big change, new secret env var |
+| I-02 | Security headers in `vercel.json` (CSP, nosniff, Referrer-Policy, Permissions-Policy, frame-ancestors) | Fixes P-04. Expected on any professional site | S | No |
+| I-03 | "Page introuvable" page | Fixes P-05 | S | No |
+| I-04 | Sharing and search: Open Graph and Twitter tags, a 1200×630 preview image, `robots.txt` (fixes P-11), `sitemap.xml` with the public pages only (`/`, `/login`, `/signup`), and `/app` kept out of search results | A good preview card when the link is shared; SEO 100 | S–M | No |
+| I-05 | Logo and favicon as SVG or a small WebP (a few kB), plus a 180 px `apple-touch-icon` | Fixes P-07; about 160 kB less to download | S | No |
+| I-06 | Faster public pages: remove the fake waits (P-09), and load the store and data layer only inside `/app` | Fixes P-06; aim for mobile Performance 90+ | M | No |
+| I-07 | Prettier with `format` and `format:check` scripts, then one formatting commit | One consistent code style. The formatting commit will touch most files | M | No, but it is a large diff |
+| I-08 | A `start` script (`vite preview`) | Common convention; Vercel does not need it | S | No |
+| I-09 | Split the largest pages into smaller parts (table, filters, dialogs): Orders 463 lines, Suppliers 411, Statistics 378, Products 377 | Easier to read and change | M | No, but it touches the main pages |
+| I-10 | Remove the unused API code and handle the supplier product count (P-12, P-13) | Less code, no silent errors | S | Yes, it removes code |
+| I-11 | Delete or archive the old documents (P-15) | The repo says one consistent thing | S | Yes |
+| I-12 | Believable demo data in `db.json` (P-10) | The demo looks professional from the first screen | S | **Yes:** replaces content |
+| I-13 | Jest 30 and the matching `ts-jest` and `jest-environment-jsdom` (P-16) | Clears the 19 advisories and the install warnings | M | **Yes:** major upgrade |
+| I-14 | ESLint 10 and its plugins (P-16) | ESLint 9 is no longer supported | S–M | **Yes:** major upgrade |
+| I-15 | Limit how many writes one visitor can make per minute (Upstash rate limit) | Stops scripted abuse of the API, even before I-01 | S–M | **Yes:** new dependency |
+| I-16 | GitHub Actions that run lint, type-check, tests and build on every push | Catches problems before a deploy | S | No |
 
-**A. Host json-server somewhere else** (Render, Railway, Fly.io) and deploy only the frontend on Vercel.
-- Frontend: set `VITE_API_BASE_URL` to that URL.
-- Code change: minimal.
-- Catch: free tiers sleep (a slow first request) and usually have no persistent disk, so edits reset on restart unless you add a volume (Railway or Fly, roughly a few $/month).
+Not suggested now: MUI 9, Vite 8 and TypeScript 7 exist, but MUI 7, Vite 7 and TypeScript 5.8 are supported and work. Moving to them is a large, risky change with no gain for users, so I would wait.
 
-**B. Vercel Function + hosted database** (recommended if the data should persist).
-- How it works: one catch-all function `api/[...path].ts` implements the same small REST API json-server provided: list, get, create, `PUT`, `PATCH`, delete for `products`, `suppliers`, `orders`, `inventoryMovements` and `categories`. It stores data in a hosted database, for example Upstash Redis or MongoDB Atlas (both have free tiers via the Vercel Marketplace), seeded from `db.json`.
-- Frontend: calls same-origin `/api`. No CORS and only one deployment.
-- Code change: about 200 lines of new server code plus one database env var. Existing frontend code stays the same apart from the base URL.
+## What happens after your choice
 
-**C. Browser-only demo.**
-- How it works: the app ships `db.json` as starting data and keeps changes in `localStorage`.
-- Code change: no server needed.
-- Catch: each visitor has their own data, so nothing is shared.
-
-Whatever you choose, H-4 still applies: the data API has no real authentication.
-
-### Environment variables (final list depends on the option)
-
-| Name | Where | Options |
-|---|---|---|
-| `VITE_API_BASE_URL` | Vercel project + `.env.example` | A (URL of the json-server host); optional for B (default `/api`) |
-| Database connection, e.g. `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`, or `MONGODB_URI` | Vercel project only (server-side) | B |
-
-## 5. Fix plan (after your OK)
-
-1. **Install/build:** C-1, C-2 (with the M-4 deletions if approved), M-2. Commit, rebuild.
-2. **Security:** `npm audit fix` (H-6, H-7), M-7, and document the demo login (H-5). Commit, rebuild.
-3. **Dependencies:** in-range updates, removal of unused packages (M-8). Optional majors one at a time, only if you ask: Jest 30, MUI 9, Vite 8, ESLint 10, TypeScript 7, framer-motion 15. Commit, rebuild.
-4. **Runtime bugs:** H-1, H-2, H-3, M-1, L-1 (username visibility). Commit, rebuild.
-5. **Types/lint:** L-3, L-4, and the remaining lint errors. No `any`, `@ts-ignore` or turned-off rules without telling you. Commit, rebuild.
-6. **Cleanup:** stale docs, Tailwind config, `index.html` title, README Node version (L-7). Commit, rebuild.
-7. **Vercel:** C-3, M-6, H-8, the chosen backend option, `.env.example`, then a preview deploy.
+1. **Step 2:** fix the problems that need no approval (P-03 small fix, P-04, P-05, P-06, P-07, P-08, P-09, P-11, P-13, P-14), and the ones you approve.
+2. **Step 3:** the improvements you pick.
+3. **Step 4:** clean install, build, lint, type-check, tests, and Lighthouse "after" with the same setup.
+4. **Steps 5–6:** check Vercel readiness, deploy a preview, and ask you before production.
