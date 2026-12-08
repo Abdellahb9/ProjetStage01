@@ -36,7 +36,7 @@ import {
 import { calculateOrderTotal, sameId, transformOrderData } from '../utils/api';
 import type { OrderData } from '../utils/api';
 import { downloadCsv, ordersToCsv } from '../utils/csv';
-import { formatCurrency, formatDate, formatNumber, toIsoDate } from '../utils/format';
+import { formatCount, formatCurrency, formatDate, formatNumber, toIsoDate } from '../utils/format';
 import { matchesQuery } from '../utils/search';
 import { visibleOrders } from '../utils/stats';
 import { useClearSearchParams, useSearchParam } from '../utils/useSearchParam';
@@ -55,7 +55,6 @@ import type { OrderDraft } from '../components/OrderFormDialog';
 import { fontMono } from '../theme';
 
 const ALL_STATUSES = 'tous';
-const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n > 1 ? many : one}`;
 const itemCount = (order: OrderData) => order.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
 
 /** One label/value line of the order sheet. */
@@ -88,7 +87,7 @@ function OrderSheet({ order, supplierName, canEditStatus, statusSaving, onStatus
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 3, pb: 2 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography id={titleId} variant="h5" component="h2" sx={{ fontFamily: fontMono, fontWeight: 500, overflowWrap: 'anywhere' }}>
+          <Typography id={titleId} variant="h5" component="h2" translate="no" sx={{ fontFamily: fontMono, fontWeight: 500, overflowWrap: 'anywhere' }}>
             {order.orderNumber}
           </Typography>
           <StatusChip status={order.status} sx={{ mt: 1 }} />
@@ -233,7 +232,7 @@ export default function Orders() {
 
   const handleExport = () => {
     downloadCsv(`commandes-${toIsoDate(new Date())}.csv`, ordersToCsv(listed, supplierName));
-    notify(`${plural(listed.length, 'commande exportée', 'commandes exportées')}.`, 'success');
+    notify(`${formatCount(listed.length, 'commande exportée', 'commandes exportées')}.`, 'success');
   };
 
   const handleCreate = async (draft: OrderDraft) => {
@@ -257,7 +256,7 @@ export default function Orders() {
         id: order.id,
         order: { status: next, totalAmount: recalculated > 0 ? recalculated : order.totalAmount },
       }).unwrap();
-      notify(`${order.orderNumber} : ${statusLabel(next).toLowerCase()}.`, 'success');
+      notify(`${order.orderNumber}\u00A0: ${statusLabel(next).toLowerCase()}.`, 'success');
     } catch {
       notify('Le statut n’a pas pu être modifié. Réessayez.', 'error');
     }
@@ -334,8 +333,8 @@ export default function Orders() {
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 36, mb: 1 }}>
         <Typography role="status" variant="body2" color="text.secondary">
           {filtersActive
-            ? `${formatNumber(listed.length)} sur ${plural(myOrders.length, 'commande', 'commandes')}`
-            : plural(myOrders.length, 'commande', 'commandes')}
+            ? `${formatNumber(listed.length)} sur ${formatCount(myOrders.length, 'commande', 'commandes')}`
+            : formatCount(myOrders.length, 'commande', 'commandes')}
         </Typography>
         {filtersActive && (
           <Button size="small" onClick={clearFilters}>
@@ -352,7 +351,7 @@ export default function Orders() {
               description={
                 isAdmin
                   ? 'Les commandes passées par les utilisateurs apparaîtront ici.'
-                  : 'Choisissez un fournisseur et des produits : la commande apparaîtra ici avec son statut.'
+                  : 'Choisissez un fournisseur et des produits\u00A0: la commande apparaîtra ici avec son statut.'
               }
               action={
                 !isAdmin && (
@@ -396,6 +395,7 @@ export default function Orders() {
                         type="button"
                         onClick={() => setSelectedId(String(order.id))}
                         aria-haspopup="dialog"
+                        translate="no"
                         sx={{ fontFamily: fontMono, fontSize: '0.875rem', textAlign: 'left' }}
                       >
                         {order.orderNumber}

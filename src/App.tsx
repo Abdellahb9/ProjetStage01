@@ -8,7 +8,7 @@ import { store } from './store';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import ErrorBoundary from './components/ErrorBoundary';
-import { LoadingState, NotificationProvider } from './components/ui';
+import { LoadingState, NotificationProvider, ThemeColorMeta } from './components/ui';
 
 // Each page is its own chunk, loaded when its route is first visited.
 const Landing = lazy(() => import('./pages/Landing'));
@@ -27,6 +27,7 @@ export default function App() {
     <Provider store={store}>
       <ThemeProvider theme={theme}>
         <CssBaseline enableColorScheme />
+        <ThemeColorMeta />
         <ErrorBoundary>
           <AuthProvider>
             <NotificationProvider>

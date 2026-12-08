@@ -88,11 +88,11 @@ export default function ColumnChart({
           sx={{ position: 'relative', listStyle: 'none', m: 0, p: 0, height: '100%', display: 'flex' }}
         >
           {data.map((d, i) => (
-            <Tooltip key={d.key} title={`${d.label} : ${formatValue(d.value)}`} placement="top" describeChild>
+            <Tooltip key={d.key} title={`${d.label}\u00A0: ${formatValue(d.value)}`} placement="top" describeChild>
               <Box
                 component="li"
                 tabIndex={0}
-                aria-label={`${d.label} : ${formatValue(d.value)}`}
+                aria-label={`${d.label}\u00A0: ${formatValue(d.value)}`}
                 sx={{
                   flex: 1,
                   minWidth: 0,

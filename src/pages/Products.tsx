@@ -35,7 +35,7 @@ import {
 } from '../store/api';
 import { sameId, updateSupplierProductsCount } from '../utils/api';
 import type { Id, ProductData } from '../utils/api';
-import { formatCurrency, formatNumber } from '../utils/format';
+import { formatCount, formatCurrency, formatNumber } from '../utils/format';
 import { matchesQuery } from '../utils/search';
 import { categoryKey, countByCategory } from '../utils/stats';
 import { getStockLevel } from '../utils/stock';
@@ -59,7 +59,6 @@ function matchesStockFilter(product: ProductData, filter: string): boolean {
   return true;
 }
 
-const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n > 1 ? many : one}`;
 
 export default function Products() {
   const { user } = useAuth();
@@ -123,13 +122,13 @@ export default function Products() {
     if (editing) {
       await updateProduct({ id: editing.id, product: input }).unwrap();
       closeForm();
-      notify(`« ${input.name} » enregistré.`, 'success');
+      notify(`«\u00A0${input.name}\u00A0» enregistré.`, 'success');
       const next = productList.map((p) => (sameId(p.id, editing.id) ? { ...p, ...input } : p));
       await syncSupplierCounts([editing.supplierId, input.supplierId], next);
     } else {
       const created = await createProduct(input).unwrap();
       closeForm();
-      notify(`« ${input.name} » ajouté au catalogue.`, 'success');
+      notify(`«\u00A0${input.name}\u00A0» ajouté au catalogue.`, 'success');
       await syncSupplierCounts([input.supplierId], [...productList, created]);
     }
   };
@@ -140,7 +139,7 @@ export default function Products() {
     try {
       await deleteProduct(product.id).unwrap();
       setToDelete(null);
-      notify(`« ${product.name} » supprimé.`, 'success');
+      notify(`«\u00A0${product.name}\u00A0» supprimé.`, 'success');
       await syncSupplierCounts(
         [product.supplierId],
         productList.filter((p) => !sameId(p.id, product.id)),
@@ -232,8 +231,8 @@ export default function Products() {
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 36, mb: 1 }}>
         <Typography role="status" variant="body2" color="text.secondary">
           {filtersActive
-            ? `${formatNumber(visible.length)} sur ${plural(productList.length, 'produit', 'produits')}`
-            : plural(productList.length, 'produit', 'produits')}
+            ? `${formatNumber(visible.length)} sur ${formatCount(productList.length, 'produit', 'produits')}`
+            : formatCount(productList.length, 'produit', 'produits')}
         </Typography>
         {filtersActive && (
           <Button size="small" onClick={clearFilters}>
@@ -293,7 +292,7 @@ export default function Products() {
                   const supplier = product.supplierId != null ? supplierName.get(String(product.supplierId)) : undefined;
                   return (
                     <TableRow key={product.id} hover>
-                      <TableCell sx={{ fontFamily: fontMono, fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>
+                      <TableCell translate="no" sx={{ fontFamily: fontMono, fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>
                         SKU-{product.id}
                       </TableCell>
                       <TableCell sx={{ maxWidth: 280 }}>
@@ -363,7 +362,7 @@ export default function Products() {
           />
           <ConfirmDialog
             open={toDelete !== null}
-            title={`Supprimer « ${toDelete?.name ?? ''} » ?`}
+            title={`Supprimer «\u00A0${toDelete?.name ?? ''}\u00A0»\u00A0?`}
             description="Le produit sera retiré du catalogue. Cette action est définitive."
             confirmLabel="Supprimer le produit"
             destructive

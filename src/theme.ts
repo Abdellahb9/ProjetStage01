@@ -27,6 +27,9 @@ declare module '@mui/material/styles' {
 /** Attribute on <html> that selects the scheme; index.html sets it early to avoid a flash. */
 export const COLOR_SCHEME_ATTRIBUTE = 'data-mui-color-scheme';
 
+/** Page backgrounds. index.html repeats them for the theme-color meta tag. */
+export const BACKGROUND = { light: '#F4F6F8', dark: '#12161F' } as const;
+
 export const theme = createTheme({
   cssVariables: { colorSchemeSelector: COLOR_SCHEME_ATTRIBUTE },
   colorSchemes: {
@@ -38,7 +41,7 @@ export const theme = createTheme({
         success: { main: '#1E7A4C', contrastText: '#FFFFFF' },
         error: { main: '#B42318', contrastText: '#FFFFFF' },
         info: { main: '#2B3990', contrastText: '#FFFFFF' },
-        background: { default: '#F4F6F8', paper: '#FFFFFF' },
+        background: { default: BACKGROUND.light, paper: '#FFFFFF' },
         text: { primary: '#1C2433', secondary: '#4A5568' },
         divider: '#DDE2E8',
         // Series step validated with the dataviz checks (lightness band, chroma, 3:1 on paper);
@@ -54,7 +57,7 @@ export const theme = createTheme({
         success: { main: '#5CC28F', contrastText: '#12161F' },
         error: { main: '#F97066', contrastText: '#12161F' },
         info: { main: '#9AA8FF', contrastText: '#12161F' },
-        background: { default: '#12161F', paper: '#1A2030' },
+        background: { default: BACKGROUND.dark, paper: '#1A2030' },
         text: { primary: '#E6E9EF', secondary: '#A6AFBF' },
         divider: '#2A3245',
         chart: { series: '#7B8AF2', grid: '#252C3D', axis: '#465069' },
@@ -82,6 +85,9 @@ export const theme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: (theme) => ({
+        // The app bar is fixed (56–64px tall): keep the element that gets focus,
+        // or the target of a link, below it rather than behind it.
+        html: { scrollPaddingTop: 80 },
         '#root': { minHeight: '100dvh' },
         'a, button, input, label, select, summary, textarea, [role="button"]': {
           touchAction: 'manipulation',

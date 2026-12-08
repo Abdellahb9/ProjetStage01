@@ -1,11 +1,14 @@
 import {
   formatCompactCurrency,
+  formatCount,
   formatCurrency,
   formatDate,
   formatMonth,
   formatNumber,
   formatPercent,
+  formatRating,
   formatSignedPercent,
+  NBSP,
   toIsoDate,
 } from '../format';
 
@@ -32,6 +35,14 @@ describe('format (fr-FR)', () => {
     expect(plain(formatSignedPercent(0))).toBe('0 %');
   });
 
+  it('keeps counts and ratings on one line', () => {
+    expect(formatCount(0, 'jour', 'jours')).toBe(`0${NBSP}jour`);
+    expect(formatCount(1, 'jour', 'jours')).toBe(`1${NBSP}jour`);
+    expect(plain(formatCount(1216, 'produit', 'produits'))).toBe('1 216 produits');
+    expect(formatRating(4.5)).toBe(`4,5${NBSP}/${NBSP}5`);
+    expect(formatRating('4')).toBe(`4,0${NBSP}/${NBSP}5`);
+  });
+
   it('formats dates and months', () => {
     expect(formatDate('2025-11-14T10:00:00')).toBe('14 nov. 2025');
     // A date-only value is a calendar day, read in local time whatever the time zone.
@@ -46,5 +57,6 @@ describe('format (fr-FR)', () => {
     expect(formatNumber('abc')).toBe('—');
     expect(formatDate('not a date')).toBe('—');
     expect(formatDate(null)).toBe('—');
+    expect(formatRating(undefined)).toBe('—');
   });
 });

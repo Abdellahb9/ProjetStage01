@@ -19,6 +19,7 @@ import type { ProductData, SupplierData } from '../utils/api';
 import { DEFAULT_REORDER_POINT } from '../utils/stock';
 import { parseFormNumber, validateProductForm } from '../utils/validation';
 import type { FormErrors, ProductFormValues } from '../utils/validation';
+import { useFormDialog } from './ui';
 
 export type ProductInput = Omit<ProductData, 'id'>;
 
@@ -54,6 +55,7 @@ export default function ProductFormDialog({ open, product, suppliers, categories
   const [errors, setErrors] = useState<FormErrors<ProductFormValues>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const dialog = useFormDialog(saving, onClose);
   const fields = useRef<Partial<Record<keyof ProductFormValues, HTMLInputElement | null>>>({});
 
   const set = (field: keyof ProductFormValues) => (value: string) => {
@@ -107,7 +109,7 @@ export default function ProductFormDialog({ open, product, suppliers, categories
   };
 
   return (
-    <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby={titleId} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={dialog.onClose} aria-labelledby={titleId} maxWidth="sm" fullWidth>
       <Box component="form" noValidate onSubmit={handleSubmit}>
         <DialogTitle id={titleId}>{product ? 'Modifier le produit' : 'Ajouter un produit'}</DialogTitle>
         <DialogContent sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5, '&&': { pt: 1 } }}>
@@ -121,7 +123,7 @@ export default function ProductFormDialog({ open, product, suppliers, categories
             label="Nom"
             required
             autoComplete="off"
-            autoFocus
+            autoFocus={dialog.autoFocus}
             sx={{ gridColumn: '1 / -1' }}
           />
           <Autocomplete

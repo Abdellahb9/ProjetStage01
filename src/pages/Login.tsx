@@ -19,7 +19,7 @@ const DEMO_ACCOUNTS = [
 function validate(values: Record<Field, string>): Partial<Record<Field, string>> {
   const errors: Partial<Record<Field, string>> = {};
   if (!values.email.trim()) errors.email = 'Saisissez votre adresse e-mail.';
-  else if (!isValidEmail(values.email)) errors.email = 'Adresse e-mail invalide (exemple : nom@domaine.fr).';
+  else if (!isValidEmail(values.email)) errors.email = 'Adresse e-mail invalide (exemple\u00A0: nom@domaine.fr).';
   if (!values.password) errors.password = 'Saisissez votre mot de passe.';
   return errors;
 }
@@ -156,7 +156,7 @@ export default function Login() {
       </Box>
 
       <Typography variant="body2" color="text.secondary" sx={{ mt: 3 }}>
-        Pas encore de compte ?{' '}
+        Pas encore de compte&nbsp;?{' '}
         <Link component={RouterLink} to="/signup" sx={{ fontWeight: 500 }}>
           Créer un compte
         </Link>

@@ -36,7 +36,7 @@ import {
 } from '../store/api';
 import { calculateSupplierProductsCount, sameId } from '../utils/api';
 import type { ProductData, SupplierData } from '../utils/api';
-import { formatNumber } from '../utils/format';
+import { formatCount, formatNumber, formatRating } from '../utils/format';
 import { useSearchParam } from '../utils/useSearchParam';
 import {
   ConfirmDialog,
@@ -57,9 +57,6 @@ import type { SupplierInput } from '../components/SupplierFormDialog';
 
 type Supplier = SupplierData & { productsCount: number };
 
-const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n > 1 ? many : one}`;
-const formatRating = (rating: unknown) =>
-  `${(Number(rating) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 5`;
 const average = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0);
 
 /** One label/value line of the supplier sheet. */
@@ -114,7 +111,7 @@ function SupplierSheet({ supplier, products, statusSaving, onStatusChange, onDel
           </Detail>
           <Detail label="Adresse">{supplier.address || '—'}</Detail>
           <Detail label="Note">{formatRating(supplier.rating)}</Detail>
-          <Detail label="Délai de livraison">{plural(Number(supplier.leadTime) || 0, 'jour', 'jours')}</Detail>
+          <Detail label="Délai de livraison">{formatCount(Number(supplier.leadTime) || 0, 'jour', 'jours')}</Detail>
         </Box>
       </Box>
 
@@ -209,13 +206,13 @@ export default function Suppliers() {
   const handleCreate = async (input: SupplierInput) => {
     await createSupplier({ ...input, productsCount: 0 }).unwrap();
     setForm((prev) => ({ ...prev, open: false }));
-    notify(`« ${input.name} » ajouté aux fournisseurs.`, 'success');
+    notify(`«\u00A0${input.name}\u00A0» ajouté aux fournisseurs.`, 'success');
   };
 
   const handleStatusChange = async (supplier: Supplier, status: SupplierStatus) => {
     try {
       await updateSupplier({ id: supplier.id, supplier: { status } }).unwrap();
-      notify(`${supplier.name} : ${statusLabel(status).toLowerCase()}.`, 'success');
+      notify(`${supplier.name}\u00A0: ${statusLabel(status).toLowerCase()}.`, 'success');
     } catch {
       notify('Le statut n’a pas pu être modifié. Réessayez.', 'error');
     }
@@ -228,7 +225,7 @@ export default function Suppliers() {
       await deleteSupplier(supplier.id).unwrap();
       setToDelete(null);
       if (sameId(supplier.id, selectedId)) setSelectedId('');
-      notify(`« ${supplier.name} » supprimé.`, 'success');
+      notify(`«\u00A0${supplier.name}\u00A0» supprimé.`, 'success');
     } catch {
       notify('Le fournisseur n’a pas pu être supprimé. Réessayez.', 'error');
     }
@@ -240,7 +237,7 @@ export default function Suppliers() {
     <>
       <PageHeader
         title="Fournisseurs"
-        description="Les partenaires qui livrent le stock : leurs coordonnées, leurs délais et leur statut."
+        description={'Les partenaires qui livrent le stock\u00A0: leurs coordonnées, leurs délais et leur statut.'}
         actions={
           <Button variant="contained" startIcon={<Add />} onClick={() => setForm((prev) => ({ open: true, key: prev.key + 1 }))}>
             Ajouter un fournisseur
@@ -274,7 +271,7 @@ export default function Suppliers() {
         aria-label="Chiffres clés"
         sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 2, mb: 3 }}
       >
-        <StatCard label="Fournisseurs" value={formatNumber(supplierList.length)} hint={plural(active, 'actif', 'actifs')} />
+        <StatCard label="Fournisseurs" value={formatNumber(supplierList.length)} hint={formatCount(active, 'actif', 'actifs')} />
         <StatCard
           label="À surveiller"
           value={formatNumber(toWatch)}
@@ -284,7 +281,7 @@ export default function Suppliers() {
         <StatCard label="Note moyenne" value={supplierList.length ? formatRating(averageRating) : '—'} />
         <StatCard
           label="Délai moyen"
-          value={supplierList.length ? plural(averageLeadTime, 'jour', 'jours') : '—'}
+          value={supplierList.length ? formatCount(averageLeadTime, 'jour', 'jours') : '—'}
           hint="De la commande à la livraison"
         />
       </Box>
@@ -342,7 +339,7 @@ export default function Suppliers() {
                     </TableCell>
                     <TableCell align="right">{formatNumber(supplier.productsCount)}</TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                      {plural(Number(supplier.leadTime) || 0, 'jour', 'jours')}
+                      {formatCount(Number(supplier.leadTime) || 0, 'jour', 'jours')}
                     </TableCell>
                     <TableCell>
                       <StatusChip status={supplier.status} />
@@ -397,10 +394,10 @@ export default function Suppliers() {
 
       <ConfirmDialog
         open={toDelete !== null}
-        title={`Supprimer « ${toDelete?.name ?? ''} » ?`}
+        title={`Supprimer «\u00A0${toDelete?.name ?? ''}\u00A0»\u00A0?`}
         description={
           toDelete && toDelete.productsCount > 0
-            ? `${plural(toDelete.productsCount, 'produit n’aura', 'produits n’auront')} plus de fournisseur. Cette action est définitive.`
+            ? `${formatCount(toDelete.productsCount, 'produit n’aura', 'produits n’auront')} plus de fournisseur. Cette action est définitive.`
             : 'Cette action est définitive.'
         }
         confirmLabel="Supprimer le fournisseur"

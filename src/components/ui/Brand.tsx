@@ -16,7 +16,7 @@ export default function Brand({ to }: BrandProps) {
       sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.25, color: 'text.primary', textDecoration: 'none', borderRadius: 1 }}
     >
       <Box component="img" src={logo} alt="" width={32} height={32} sx={{ borderRadius: 1, objectFit: 'contain' }} />
-      <Typography component="span" sx={{ fontWeight: 600, fontSize: '1.0625rem' }}>
+      <Typography component="span" translate="no" sx={{ fontWeight: 600, fontSize: '1.0625rem' }}>
         HP Solutions
       </Typography>
     </Box>

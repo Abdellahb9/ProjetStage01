@@ -22,6 +22,7 @@ import type { OrderData, OrderItem, ProductData, SupplierData } from '../utils/a
 import { formatCurrency, toIsoDate } from '../utils/format';
 import { parseFormNumber, validateOrderForm } from '../utils/validation';
 import type { OrderFormErrors, OrderFormValues } from '../utils/validation';
+import { useFormDialog } from './ui';
 
 /** What the form collects; the page adds the number, status, author and dates. */
 export type OrderDraft = Pick<
@@ -65,6 +66,7 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
   const [errors, setErrors] = useState<OrderFormErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const dialog = useFormDialog(saving, onClose);
   const fields = useRef<Partial<Record<ScalarField, HTMLInputElement | null>>>({});
   const lineFields = useRef(new Map<string, HTMLInputElement | null>());
   const today = toIsoDate(new Date());
@@ -155,7 +157,7 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
   );
 
   return (
-    <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby={titleId} maxWidth="md" fullWidth>
+    <Dialog open={open} onClose={dialog.onClose} aria-labelledby={titleId} maxWidth="md" fullWidth>
       <Box component="form" noValidate onSubmit={handleSubmit}>
         <DialogTitle id={titleId}>Passer une commande</DialogTitle>
         <DialogContent sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5, '&&': { pt: 1 } }}>
@@ -166,7 +168,7 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
           )}
 
           {sectionTitle('Client')}
-          <TextField {...fieldProps('customerName')} label="Nom complet" required autoComplete="name" autoFocus />
+          <TextField {...fieldProps('customerName')} label="Nom complet" required autoComplete="name" autoFocus={dialog.autoFocus} />
           <TextField {...fieldProps('customerPhone')} label="Téléphone" type="tel" required autoComplete="tel" />
           <TextField
             {...fieldProps('customerAddress')}
@@ -281,7 +283,7 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
               Ajouter un article
             </Button>
             <Typography aria-live="polite" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>
-              Total : {formatCurrency(total)}
+              Total&nbsp;: {formatCurrency(total)}
             </Typography>
           </Box>
         </DialogContent>

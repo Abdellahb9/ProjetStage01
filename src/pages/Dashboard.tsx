@@ -15,7 +15,7 @@ import NorthEast from '@mui/icons-material/NorthEast';
 import { useAuth } from '../contexts/useAuth';
 import { useGetMovementsQuery, useGetOrdersQuery, useGetProductsQuery, useGetSuppliersQuery } from '../store/api';
 import { transformOrderData } from '../utils/api';
-import { formatCurrency, formatDate, formatNumber, formatPercent } from '../utils/format';
+import { formatCount, formatCurrency, formatDate, formatNumber, formatPercent, formatRating } from '../utils/format';
 import {
   isOpenOrder,
   productsToReorder,
@@ -27,7 +27,6 @@ import { EmptyState, LoadingState, PageHeader, Panel, StatCard, StatusChip, Stoc
 import { fontMono } from '../theme';
 
 const REORDER_LIST_SIZE = 6;
-const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n > 1 ? many : one}`;
 
 /** One row of a dashboard list that leads to the matching page. */
 function LinkRow({ to, children, end }: { to: string; children: ReactNode; end?: ReactNode }) {
@@ -100,7 +99,7 @@ export default function Dashboard() {
         <StatCard
           label="Produits au-dessus du seuil"
           value={formatPercent(healthyRatio)}
-          hint={`${formatNumber(summary.healthy)} sur ${plural(summary.total, 'produit', 'produits')}`}
+          hint={`${formatNumber(summary.healthy)} sur ${formatCount(summary.total, 'produit', 'produits')}`}
         />
         <StatCard
           label="À recommander"
@@ -112,7 +111,7 @@ export default function Dashboard() {
         <StatCard
           label={isAdmin ? 'Commandes en cours' : 'Mes commandes en cours'}
           value={formatNumber(openOrders.length)}
-          hint={`${plural(unitsOnOpenOrders(myOrders), 'unité attendue', 'unités attendues')}`}
+          hint={`${formatCount(unitsOnOpenOrders(myOrders), 'unité attendue', 'unités attendues')}`}
         />
       </Box>
 
@@ -147,7 +146,7 @@ export default function Dashboard() {
               </List>
               {toReorder.length > REORDER_LIST_SIZE && (
                 <Typography variant="body2" color="text.secondary" sx={{ px: 2.5, py: 1.5 }}>
-                  Et {plural(toReorder.length - REORDER_LIST_SIZE, 'autre produit', 'autres produits')}.
+                  Et {formatCount(toReorder.length - REORDER_LIST_SIZE, 'autre produit', 'autres produits')}.
                 </Typography>
               )}
             </>
@@ -184,7 +183,7 @@ export default function Dashboard() {
                     <ListItemText
                       sx={{ my: 0 }}
                       primary={productName.get(String(movement.productId)) ?? `Produit ${movement.productId}`}
-                      secondary={`${isIn ? 'Entrée' : 'Sortie'} de ${plural(Number(movement.quantity), 'unité', 'unités')}, le ${formatDate(movement.date)}`}
+                      secondary={`${isIn ? 'Entrée' : 'Sortie'} de ${formatCount(Number(movement.quantity), 'unité', 'unités')}, le ${formatDate(movement.date)}`}
                       slotProps={{ primary: { sx: { fontWeight: 500 } } }}
                     />
                   </ListItem>
@@ -224,7 +223,7 @@ export default function Dashboard() {
                   to={`/app/orders?commande=${encodeURIComponent(String(order.id))}`}
                   end={<StatusChip status={order.status} />}
                 >
-                  <Typography sx={{ fontFamily: fontMono, fontSize: '0.875rem', overflowWrap: 'anywhere' }}>
+                  <Typography translate="no" sx={{ fontFamily: fontMono, fontSize: '0.875rem', overflowWrap: 'anywhere' }}>
                     {order.orderNumber}
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -256,14 +255,14 @@ export default function Dashboard() {
                     to={`/app/suppliers?fournisseur=${encodeURIComponent(String(supplier.id))}`}
                     end={
                       <Typography sx={{ fontWeight: 500, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-                        {Number(supplier.rating).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / 5
+                        {formatRating(supplier.rating)}
                       </Typography>
                     }
                   >
                     <Typography sx={{ fontWeight: 500 }}>{supplier.name}</Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {plural(Number(supplier.productsCount) || 0, 'produit', 'produits')}, livraison en{' '}
-                      {plural(Number(supplier.leadTime) || 0, 'jour', 'jours')}
+                      {formatCount(Number(supplier.productsCount) || 0, 'produit', 'produits')}, livraison en{' '}
+                      {formatCount(Number(supplier.leadTime) || 0, 'jour', 'jours')}
                     </Typography>
                   </LinkRow>
                 ))}

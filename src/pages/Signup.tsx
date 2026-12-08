@@ -22,7 +22,7 @@ function validate(values: Record<Field, string>): Partial<Record<Field, string>>
   const errors: Partial<Record<Field, string>> = {};
   if (!values.username.trim()) errors.username = 'Choisissez un nom d’utilisateur.';
   if (!values.email.trim()) errors.email = 'Saisissez votre adresse e-mail.';
-  else if (!isValidEmail(values.email)) errors.email = 'Adresse e-mail invalide (exemple : nom@domaine.fr).';
+  else if (!isValidEmail(values.email)) errors.email = 'Adresse e-mail invalide (exemple\u00A0: nom@domaine.fr).';
   if (values.password.length < MIN_PASSWORD_LENGTH) {
     errors.password = `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`;
   }
@@ -126,7 +126,7 @@ export default function Signup() {
                 <Box component="span" aria-live="polite">
                   {strength ? (
                     <>
-                      Robustesse :{' '}
+                      Robustesse&nbsp;:{' '}
                       <Box component="span" sx={{ color: `${strength.color}.main`, fontWeight: 600 }}>
                         {strength.label}
                       </Box>
@@ -167,7 +167,7 @@ export default function Signup() {
       </Box>
 
       <Typography variant="body2" color="text.secondary" sx={{ mt: 3 }}>
-        Déjà un compte ?{' '}
+        Déjà un compte&nbsp;?{' '}
         <Link component={RouterLink} to="/login" sx={{ fontWeight: 500 }}>
           Se connecter
         </Link>

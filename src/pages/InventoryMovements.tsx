@@ -19,7 +19,7 @@ import Search from '@mui/icons-material/Search';
 import SouthWest from '@mui/icons-material/SouthWest';
 import { useGetMovementsQuery, useGetProductsQuery } from '../store/api';
 import type { InventoryMovement } from '../utils/api';
-import { formatDate, formatNumber } from '../utils/format';
+import { formatCount, formatDate, formatNumber } from '../utils/format';
 import { matchesQuery } from '../utils/search';
 import { useClearSearchParams, useSearchParam } from '../utils/useSearchParam';
 import { EmptyState, LoadingState, PageHeader, StatCard } from '../components/ui';
@@ -31,7 +31,6 @@ const TYPE_FILTERS = [
   { value: 'sorties', label: 'Sorties' },
 ] as const;
 
-const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n > 1 ? many : one}`;
 const unitsOf = (movements: InventoryMovement[]) => movements.reduce((sum, m) => sum + (Number(m.quantity) || 0), 0);
 
 /** "Entrée" or "Sortie", with an arrow; the word is always written out, never color alone. */
@@ -143,8 +142,8 @@ export default function InventoryMovements() {
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 36, mb: 1 }}>
         <Typography role="status" variant="body2" color="text.secondary">
           {filtersActive
-            ? `${formatNumber(listed.length)} sur ${plural(all.length, 'mouvement', 'mouvements')}`
-            : plural(all.length, 'mouvement', 'mouvements')}
+            ? `${formatNumber(listed.length)} sur ${formatCount(all.length, 'mouvement', 'mouvements')}`
+            : formatCount(all.length, 'mouvement', 'mouvements')}
         </Typography>
         {filtersActive && (
           <Button size="small" onClick={clearFilters}>
@@ -197,7 +196,7 @@ export default function InventoryMovements() {
                       {movement.type === 'IN' ? '+' : '−'}
                       {formatNumber(movement.quantity)}
                     </TableCell>
-                    <TableCell sx={{ fontFamily: fontMono, fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>
+                    <TableCell translate="no" sx={{ fontFamily: fontMono, fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>
                       {movement.reference || '—'}
                     </TableCell>
                     <TableCell sx={{ color: 'text.secondary', maxWidth: 280 }}>{movement.notes || '—'}</TableCell>

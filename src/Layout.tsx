@@ -198,6 +198,8 @@ export default function Layout() {
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
           ModalProps={{ keepMounted: true }}
+          // On small screens the menu opens as a dialog; this is its accessible name.
+          slotProps={{ paper: { 'aria-label': 'Menu' } }}
           sx={{ display: { xs: 'block', md: 'none' }, '& .MuiDrawer-paper': { width: DRAWER_WIDTH } }}
         >
           {drawer}
@@ -211,6 +213,8 @@ export default function Layout() {
         </Drawer>
       </Box>
 
+      {/* tabIndex -1 lets the skip link move focus here. <main> is not a control, so it
+          shows no outline; the next Tab goes to the first control on the page. */}
       <Box component="main" id="contenu" tabIndex={-1} sx={{ flexGrow: 1, minWidth: 0, '&:focus': { outline: 'none' } }}>
         <Toolbar />
         <Box sx={{ maxWidth: 1200, mx: 'auto', px: { xs: 2, sm: 3, md: 4 }, py: { xs: 3, md: 4 } }}>

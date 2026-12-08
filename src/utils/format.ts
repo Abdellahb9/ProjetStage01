@@ -25,7 +25,14 @@ const signedPercentFormat = new Intl.NumberFormat(LOCALE, {
   maximumFractionDigits: 1,
   signDisplay: 'exceptZero',
 });
+const ratingFormat = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const dateFormat = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+
+/**
+ * No-break space. French puts a space before : ; ? ! and inside « », and a
+ * line must not break there, nor between a number and its unit.
+ */
+export const NBSP = ' ';
 const monthFormat = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric' });
 
 const toNumber = (value: unknown): number | null => {
@@ -62,6 +69,17 @@ export function formatCompactCurrency(value: unknown): string {
 export function formatNumber(value: unknown): string {
   const number = toNumber(value);
   return number === null ? EMPTY : numberFormat.format(number);
+}
+
+/** 1 -> "1 jour", 3 -> "3 jours" (0 and 1 take the singular in French); the number and the word stay on one line. */
+export function formatCount(count: number, one: string, many: string): string {
+  return `${formatNumber(count)}${NBSP}${Math.abs(count) >= 2 ? many : one}`;
+}
+
+/** Supplier rating out of 5: 4.5 -> "4,5 / 5". */
+export function formatRating(value: unknown): string {
+  const number = toNumber(value);
+  return number === null ? EMPTY : `${ratingFormat.format(number)}${NBSP}/${NBSP}5`;
 }
 
 /** 0.92 -> "92 %". */

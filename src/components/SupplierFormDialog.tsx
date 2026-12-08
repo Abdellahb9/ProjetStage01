@@ -16,7 +16,7 @@ import {
 import type { SupplierData } from '../utils/api';
 import { parseFormNumber, validateSupplierForm } from '../utils/validation';
 import type { FormErrors, SupplierFormValues } from '../utils/validation';
-import { SUPPLIER_STATUSES, statusLabel } from './ui';
+import { SUPPLIER_STATUSES, statusLabel, useFormDialog } from './ui';
 
 export type SupplierInput = Omit<SupplierData, 'id' | 'productsCount'>;
 
@@ -46,6 +46,7 @@ export default function SupplierFormDialog({ open, onSave, onClose }: SupplierFo
   const [errors, setErrors] = useState<FormErrors<SupplierFormValues>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const dialog = useFormDialog(saving, onClose);
   const fields = useRef<Partial<Record<keyof SupplierFormValues, HTMLInputElement | null>>>({});
 
   const fieldProps = (field: keyof SupplierFormValues) => ({
@@ -92,7 +93,7 @@ export default function SupplierFormDialog({ open, onSave, onClose }: SupplierFo
   };
 
   return (
-    <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby={titleId} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={dialog.onClose} aria-labelledby={titleId} maxWidth="sm" fullWidth>
       <Box component="form" noValidate onSubmit={handleSubmit}>
         <DialogTitle id={titleId}>Ajouter un fournisseur</DialogTitle>
         <DialogContent sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5, '&&': { pt: 1 } }}>
@@ -106,7 +107,7 @@ export default function SupplierFormDialog({ open, onSave, onClose }: SupplierFo
             label="Nom"
             required
             autoComplete="organization"
-            autoFocus
+            autoFocus={dialog.autoFocus}
             sx={{ gridColumn: '1 / -1' }}
           />
           <TextField

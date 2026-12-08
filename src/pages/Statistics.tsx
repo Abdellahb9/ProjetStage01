@@ -21,9 +21,11 @@ import type { OrderData, ProductData, SupplierData } from '../utils/api';
 import { transformOrderData } from '../utils/api';
 import {
   formatCompactCurrency,
+  formatCount,
   formatCurrency,
   formatMonth,
   formatNumber,
+  formatRating,
   formatSignedPercent,
 } from '../utils/format';
 import {
@@ -65,7 +67,6 @@ function historyMonths(orders: OrderData[], now = new Date()): number {
 const ALL_CATEGORIES = 'toutes';
 
 const shortMonth = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' });
-const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n > 1 ? many : one}`;
 
 const tableOf = (data: Datum[], labelHeader: string, valueHeader: string, format: (v: number) => string): ChartTable => ({
   labelHeader,
@@ -100,7 +101,7 @@ function StockTab({ products, category, onCategory }: { products: ProductData[];
   const summary = stockSummary(filtered);
   const byPrice = countByPriceRange(filtered);
   const topValue = topProductsByValue(filtered, 5);
-  const countLabel = (v: number) => plural(v, 'produit', 'produits');
+  const countLabel = (v: number) => formatCount(v, 'produit', 'produits');
 
   return (
     <>
@@ -145,7 +146,7 @@ function StockTab({ products, category, onCategory }: { products: ProductData[];
           </ChartPanel>
           <ChartPanel
             title="Produits les plus valorisés"
-            description="Valeur en stock : prix unitaire × quantité."
+            description={'Valeur en stock\u00A0: prix unitaire × quantité.'}
             table={tableOf(topValue, 'Produit', 'Valeur en stock', (v) => formatCurrency(v))}
           >
             <BarList data={topValue} label="Valeur en stock des cinq premiers produits" formatValue={(v) => formatCurrency(v, { whole: true })} />
@@ -197,7 +198,7 @@ function OrdersTab({ orders, period, onPeriod, isAdmin }: { orders: OrderData[];
       </FilterRow>
 
       <KpiRow label="Chiffres des commandes">
-        <StatCard label="Commandes passées" value={formatNumber(inPeriod.length)} hint={`Sur ${plural(months, 'mois', 'mois')}`} />
+        <StatCard label="Commandes passées" value={formatNumber(inPeriod.length)} hint={`Sur ${formatCount(months, 'mois', 'mois')}`} />
         <StatCard label="Montant total" value={formatCurrency(total, { whole: true })} hint="Hors commandes annulées" />
         <StatCard label="Moyenne mensuelle" value={formatCurrency(total / months, { whole: true })} />
         <StatCard
@@ -234,7 +235,7 @@ function OrdersTab({ orders, period, onPeriod, isAdmin }: { orders: OrderData[];
           description={`Commandes créées sur la période. ${scope}.`}
           table={tableOf(byStatus, 'Statut', 'Commandes', formatNumber)}
         >
-          <BarList data={byStatus} label="Nombre de commandes par statut" formatValue={(v) => plural(v, 'commande', 'commandes')} />
+          <BarList data={byStatus} label="Nombre de commandes par statut" formatValue={(v) => formatCount(v, 'commande', 'commandes')} />
         </ChartPanel>
       </ChartGrid>
     </>
@@ -275,16 +276,16 @@ function SuppliersTab({ suppliers }: { suppliers: SupplierData[] }) {
                           aria-valuemin={0}
                           aria-valuemax={5}
                           aria-valuenow={rating}
-                          aria-valuetext={`${rating.toLocaleString('fr-FR')} sur 5`}
+                          aria-valuetext={`${formatNumber(rating)} sur 5`}
                           sx={{ width: 80, height: 8, borderRadius: 999, bgcolor: 'chart.grid', overflow: 'hidden' }}
                         >
                           <Box sx={{ width: `${(rating / 5) * 100}%`, height: '100%', bgcolor: 'chart.series' }} />
                         </Box>
-                        <span aria-hidden>{rating.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / 5</span>
+                        <span aria-hidden>{formatRating(rating)}</span>
                       </Box>
                     </TableCell>
                     <TableCell align="right">{formatNumber(Number(s.productsCount) || 0)}</TableCell>
-                    <TableCell align="right">{plural(Number(s.leadTime) || 0, 'jour', 'jours')}</TableCell>
+                    <TableCell align="right">{formatCount(Number(s.leadTime) || 0, 'jour', 'jours')}</TableCell>
                     <TableCell>
                       <StatusChip status={s.status} />
                     </TableCell>

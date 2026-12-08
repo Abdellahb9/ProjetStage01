@@ -30,7 +30,7 @@ const JOBS: { icon: ReactElement; title: string; text: string }[] = [
   {
     icon: <LocalShippingOutlined />,
     title: 'Passer et suivre les commandes',
-    text: 'Les utilisateurs passent leurs commandes ; les administrateurs suivent leur état jusqu’à la livraison.',
+    text: 'Les utilisateurs passent leurs commandes\u00A0; les administrateurs suivent leur état jusqu’à la livraison.',
   },
 ];
 
@@ -85,7 +85,7 @@ export default function Landing() {
 
           <Panel
             title="Aperçu du stock"
-            description="Exemple : la barre compare la quantité au seuil de réapprovisionnement, marqué par le repère."
+            description={'Exemple\u00A0: la barre compare la quantité au seuil de réapprovisionnement, marqué par le repère.'}
             flush
           >
             <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
