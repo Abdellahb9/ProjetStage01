@@ -14,7 +14,7 @@ import SouthWest from '@mui/icons-material/SouthWest';
 import NorthEast from '@mui/icons-material/NorthEast';
 import { useAuth } from '../contexts/useAuth';
 import { useGetMovementsQuery, useGetOrdersQuery, useGetProductsQuery, useGetSuppliersQuery } from '../store/api';
-import { transformOrderData } from '../utils/api';
+import { calculateSupplierProductsCount, transformOrderData } from '../utils/api';
 import { formatCount, formatCurrency, formatDate, formatNumber, formatPercent, formatRating } from '../utils/format';
 import {
   isOpenOrder,
@@ -261,7 +261,7 @@ export default function Dashboard() {
                   >
                     <Typography sx={{ fontWeight: 500 }}>{supplier.name}</Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {formatCount(Number(supplier.productsCount) || 0, 'produit', 'produits')}, livraison en{' '}
+                      {formatCount(calculateSupplierProductsCount(supplier.id, productList), 'produit', 'produits')}, livraison en{' '}
                       {formatCount(Number(supplier.leadTime) || 0, 'jour', 'jours')}
                     </Typography>
                   </LinkRow>

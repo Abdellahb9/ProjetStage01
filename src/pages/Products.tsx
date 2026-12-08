@@ -19,22 +19,19 @@ import {
   Typography,
 } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
 import Add from '@mui/icons-material/Add';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import Search from '@mui/icons-material/Search';
 import { useAuth } from '../contexts/useAuth';
 import {
-  api,
   useCreateProductMutation,
   useDeleteProductMutation,
   useGetProductsQuery,
   useGetSuppliersQuery,
   useUpdateProductMutation,
 } from '../store/api';
-import { sameId, updateSupplierProductsCount } from '../utils/api';
-import type { Id, ProductData } from '../utils/api';
+import type { ProductData } from '../utils/api';
 import { formatCount, formatCurrency, formatNumber } from '../utils/format';
 import { matchesQuery } from '../utils/search';
 import { categoryKey, countByCategory } from '../utils/stats';
@@ -64,7 +61,6 @@ export default function Products() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const notify = useNotify();
-  const dispatch = useDispatch();
 
   const products = useGetProductsQuery();
   const suppliers = useGetSuppliersQuery();
@@ -109,27 +105,16 @@ export default function Products() {
   const openForm = (product: ProductData | null) => setForm((prev) => ({ open: true, key: prev.key + 1, product }));
   const closeForm = () => setForm((prev) => ({ ...prev, open: false }));
 
-  // Each supplier stores how many products it supplies; recount the ones a change touched.
-  const syncSupplierCounts = async (supplierIds: (Id | null | undefined)[], nextProducts: ProductData[]) => {
-    // Skip ids of suppliers that were deleted since: there is no count left to update.
-    const ids = [...new Set(supplierIds.filter((id) => supplierName.has(String(id))).map(String))];
-    await Promise.all(ids.map((id) => updateSupplierProductsCount(id, nextProducts)));
-    dispatch(api.util.invalidateTags(['Supplier']));
-  };
-
   const handleSave = async (input: ProductInput) => {
     const editing = form.product;
     if (editing) {
       await updateProduct({ id: editing.id, product: input }).unwrap();
       closeForm();
       notify(`«\u00A0${input.name}\u00A0» enregistré.`, 'success');
-      const next = productList.map((p) => (sameId(p.id, editing.id) ? { ...p, ...input } : p));
-      await syncSupplierCounts([editing.supplierId, input.supplierId], next);
     } else {
-      const created = await createProduct(input).unwrap();
+      await createProduct(input).unwrap();
       closeForm();
       notify(`«\u00A0${input.name}\u00A0» ajouté au catalogue.`, 'success');
-      await syncSupplierCounts([input.supplierId], [...productList, created]);
     }
   };
 
@@ -140,10 +125,6 @@ export default function Products() {
       await deleteProduct(product.id).unwrap();
       setToDelete(null);
       notify(`«\u00A0${product.name}\u00A0» supprimé.`, 'success');
-      await syncSupplierCounts(
-        [product.supplierId],
-        productList.filter((p) => !sameId(p.id, product.id)),
-      );
     } catch {
       notify('Le produit n’a pas pu être supprimé. Réessayez.', 'error');
     }

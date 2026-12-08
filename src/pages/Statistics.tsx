@@ -18,7 +18,7 @@ import {
 import { useAuth } from '../contexts/useAuth';
 import { useGetOrdersQuery, useGetProductsQuery, useGetSuppliersQuery } from '../store/api';
 import type { OrderData, ProductData, SupplierData } from '../utils/api';
-import { transformOrderData } from '../utils/api';
+import { calculateSupplierProductsCount, transformOrderData } from '../utils/api';
 import {
   formatCompactCurrency,
   formatCount,
@@ -242,7 +242,7 @@ function OrdersTab({ orders, period, onPeriod, isAdmin }: { orders: OrderData[];
   );
 }
 
-function SuppliersTab({ suppliers }: { suppliers: SupplierData[] }) {
+function SuppliersTab({ suppliers, products }: { suppliers: SupplierData[]; products: ProductData[] }) {
   const ranked = [...suppliers].sort((a, b) => Number(b.rating) - Number(a.rating));
   return (
     <Panel title="Notes des fournisseurs" description="Note sur 5, du mieux noté au moins bien noté." flush>
@@ -284,7 +284,7 @@ function SuppliersTab({ suppliers }: { suppliers: SupplierData[] }) {
                         <span aria-hidden>{formatRating(rating)}</span>
                       </Box>
                     </TableCell>
-                    <TableCell align="right">{formatNumber(Number(s.productsCount) || 0)}</TableCell>
+                    <TableCell align="right">{formatNumber(calculateSupplierProductsCount(s.id, products))}</TableCell>
                     <TableCell align="right">{formatCount(Number(s.leadTime) || 0, 'jour', 'jours')}</TableCell>
                     <TableCell>
                       <StatusChip status={s.status} />
@@ -371,7 +371,7 @@ export default function Statistics() {
             isAdmin={isAdmin}
           />
         )}
-        {tab === 'fournisseurs' && isAdmin && <SuppliersTab suppliers={suppliers.data ?? []} />}
+        {tab === 'fournisseurs' && isAdmin && <SuppliersTab suppliers={suppliers.data ?? []} products={products.data ?? []} />}
       </Box>
     </>
   );
