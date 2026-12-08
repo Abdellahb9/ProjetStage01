@@ -69,15 +69,15 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        // React, Redux and the router change rarely: their own chunks stay cached between releases.
+        // MUI is left to Rollup, so each page loads only the components it uses.
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'],
-          mui: ['@mui/material', '@mui/icons-material'],
           redux: ['@reduxjs/toolkit', 'react-redux'],
           router: ['react-router-dom'],
         }
       }
     },
-    chunkSizeWarningLimit: 1000,
   },
   server: {
     port: 5173,

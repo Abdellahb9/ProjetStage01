@@ -1,3 +1,5 @@
+// Must stay the first import: starts the first page's download (see preloadPage.ts).
+import './preloadPage';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource/ibm-plex-sans/400.css';
