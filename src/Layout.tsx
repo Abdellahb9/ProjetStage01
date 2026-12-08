@@ -93,6 +93,8 @@ export default function Layout() {
                     color: 'primary.main',
                     '& .MuiListItemText-primary': { fontWeight: 600 },
                   },
+                  // On the dark highlight, the main indigo reaches only 4.4:1; the light one passes 4.5:1.
+                  '[data-mui-color-scheme="dark"] &.active': { color: 'primary.light' },
                 }}
               >
                 <ListItemIcon>{item.icon}</ListItemIcon>

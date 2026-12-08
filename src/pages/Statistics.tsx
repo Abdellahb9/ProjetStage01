@@ -126,7 +126,7 @@ function StockTab({ products, category, onCategory }: { products: ProductData[];
       <KpiRow label="Chiffres du stock">
         <StatCard label="Produits" value={formatNumber(summary.total)} />
         <StatCard label="Valeur du stock" value={formatCurrency(summary.value, { whole: true })} hint="Prix × quantité en stock" />
-        <StatCard label="Stock bas" value={formatNumber(summary.low)} tone={summary.low > 0 ? 'warning' : 'default'} hint="Au niveau du seuil ou en dessous" />
+        <StatCard label="Stock bas" value={formatNumber(summary.low)} tone={summary.low > 0 ? 'warning' : 'default'} hint="Au seuil ou en dessous, hors rupture" />
         <StatCard label="En rupture" value={formatNumber(summary.out)} tone={summary.out > 0 ? 'error' : 'default'} hint="Quantité à zéro" />
       </KpiRow>
 

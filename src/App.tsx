@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -21,6 +21,7 @@ const Suppliers = lazy(() => import('./pages/Suppliers'));
 const Orders = lazy(() => import('./pages/Orders'));
 const InventoryMovements = lazy(() => import('./pages/InventoryMovements'));
 const Statistics = lazy(() => import('./pages/Statistics'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 export default function App() {
   return (
@@ -58,8 +59,9 @@ export default function App() {
                       <Route path="orders" element={<Orders />} />
                       <Route path="movements" element={<InventoryMovements />} />
                       <Route path="statistics" element={<Statistics />} />
+                      <Route path="*" element={<NotFound inApp />} />
                     </Route>
-                    <Route path="*" element={<Navigate to="/" replace />} />
+                    <Route path="*" element={<NotFound />} />
                   </Routes>
                 </Suspense>
               </BrowserRouter>

@@ -52,13 +52,8 @@ const toPublicUser = ({ id, username, email, role, createdAt }: User): User => (
   createdAt,
 });
 
-// Simulate API delay
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
 export const authAPI = {
   login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
-    await delay(1000); // Simulate network delay
-    
     const user = mockUsers.find(u => 
       u.email === credentials.email && u.password === credentials.password
     );
@@ -74,8 +69,6 @@ export const authAPI = {
   },
 
   signup: async (credentials: SignupCredentials): Promise<AuthResponse> => {
-    await delay(1000); // Simulate network delay
-    
     if (credentials.password !== credentials.confirmPassword) {
       throw new Error('Les mots de passe ne correspondent pas.');
     }
@@ -106,12 +99,10 @@ export const authAPI = {
   },
 
   logout: async (): Promise<void> => {
-    await delay(500);
     // In a real app, you'd invalidate the token on the server
   },
 
   getCurrentUser: async (): Promise<User | null> => {
-    await delay(500);
     // In a real app, you'd validate the token and return user info
     const token = localStorage.getItem('authToken');
     if (!token) return null;
