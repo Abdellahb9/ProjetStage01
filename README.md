@@ -148,7 +148,8 @@ but answers changes with `503`.
 **Security note:** every API route needs a signed token, and changes other than
 placing an order need the admin role. Anyone can still create a user account and
 the demo passwords are public, so treat a public deployment as a demo: don't
-store real customer data in it.
+store real customer data in it. Sign-in attempts and changes are rate-limited
+(see [API Endpoints](#api-endpoints)).
 
 ## Project Structure
 
@@ -166,6 +167,14 @@ src/
 ├── App.tsx               # Providers and routes
 ├── main.tsx              # Entry point and fonts
 └── theme.ts              # Colors, type and component defaults (light and dark)
+
+api/                      # Vercel Functions; both call server/rest.ts
+server/
+├── rest.ts               # REST handler: routes, roles, rate limits
+├── auth.ts               # Password hashes (scrypt), signed tokens, sign-in and sign-up
+├── rateLimit.ts          # Sign-in and change limits (Upstash Redis, or in memory)
+├── store.ts              # Data in Upstash Redis, first copied from db.json
+└── dev.ts                # Local API server (npm run server)
 ```
 
 ## API Endpoints
@@ -195,6 +204,17 @@ Vercel Functions in production). Every route except sign-in needs
 
 Deleting a record sets the matching `<name>Id` field (for example `supplierId`)
 to `null` in the other collections, as json-server does.
+
+Rate limits answer `429 Too Many Requests` with a `Retry-After` header:
+
+| What | Limit | Counted per |
+|------|-------|-------------|
+| Sign-in and sign-up attempts | 20 per 10 minutes | client address |
+| Creates, changes and deletes | 60 per minute | signed-in account |
+
+With Upstash Redis connected the counts are shared by every function instance.
+Without it (local server, or a deployment before Redis is added) each instance
+counts on its own.
 
 ## Data Models
 

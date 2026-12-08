@@ -36,7 +36,7 @@ function call(store: CollectionStore, method: string, path: string, options: { b
     headers['Content-Type'] = 'application/json';
     init.body = JSON.stringify(options.body);
   }
-  return handleApiRequest(new Request(`http://localhost${path}`, init), store, SECRET);
+  return handleApiRequest(new Request(`http://localhost${path}`, init), store, { secret: SECRET });
 }
 
 async function signIn(store: CollectionStore, email: string, password: string) {
@@ -139,7 +139,7 @@ describe('sign-in routes', () => {
   });
 
   it('refuses to work without a signing key', async () => {
-    const response = await handleApiRequest(new Request('http://localhost/api/products'), store, null);
+    const response = await handleApiRequest(new Request('http://localhost/api/products'), store, { secret: null });
     expect(response.status).toBe(503);
   });
 });

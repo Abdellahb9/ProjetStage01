@@ -34,6 +34,7 @@ import {
   useGetSuppliersQuery,
   useUpdateSupplierMutation,
 } from '../store/api';
+import { writeErrorMessage } from '../utils/apiError';
 import { calculateSupplierProductsCount, sameId } from '../utils/api';
 import type { ProductData, SupplierData } from '../utils/api';
 import { formatCount, formatNumber, formatRating } from '../utils/format';
@@ -213,8 +214,8 @@ export default function Suppliers() {
     try {
       await updateSupplier({ id: supplier.id, supplier: { status } }).unwrap();
       notify(`${supplier.name}\u00A0: ${statusLabel(status).toLowerCase()}.`, 'success');
-    } catch {
-      notify('Le statut n’a pas pu être modifié. Réessayez.', 'error');
+    } catch (error) {
+      notify(writeErrorMessage(error, 'Le statut n’a pas pu être modifié. Réessayez.'), 'error');
     }
   };
 
@@ -226,8 +227,8 @@ export default function Suppliers() {
       setToDelete(null);
       if (sameId(supplier.id, selectedId)) setSelectedId('');
       notify(`«\u00A0${supplier.name}\u00A0» supprimé.`, 'success');
-    } catch {
-      notify('Le fournisseur n’a pas pu être supprimé. Réessayez.', 'error');
+    } catch (error) {
+      notify(writeErrorMessage(error, 'Le fournisseur n’a pas pu être supprimé. Réessayez.'), 'error');
     }
   };
 

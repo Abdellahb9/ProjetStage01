@@ -14,6 +14,7 @@ import {
   MenuItem,
   TextField,
 } from '@mui/material';
+import { writeErrorMessage } from '../utils/apiError';
 import { sameId } from '../utils/api';
 import type { ProductData, SupplierData } from '../utils/api';
 import { DEFAULT_REORDER_POINT } from '../utils/stock';
@@ -101,8 +102,8 @@ export default function ProductFormDialog({ open, product, suppliers, categories
         reorderPoint: parseFormNumber(values.reorderPoint, DEFAULT_REORDER_POINT),
         description: values.description.trim(),
       });
-    } catch {
-      setSaveError('Le produit n’a pas pu être enregistré. Vérifiez la connexion, puis réessayez.');
+    } catch (error) {
+      setSaveError(writeErrorMessage(error, 'Le produit n’a pas pu être enregistré. Vérifiez la connexion, puis réessayez.'));
     } finally {
       setSaving(false);
     }

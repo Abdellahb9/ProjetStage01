@@ -139,23 +139,28 @@ export function loadSeed(): Record<string, Item[]> {
   return seedCache;
 }
 
-let storeCache: CollectionStore | undefined;
-
 /**
- * Upstash Redis when its REST credentials are set (the Vercel Marketplace
- * integration adds KV_REST_API_URL / KV_REST_API_TOKEN), otherwise read-only db.json.
+ * Upstash Redis REST credentials, or null when Redis is not connected. The
+ * Vercel Marketplace integration adds KV_REST_API_URL / KV_REST_API_TOKEN.
  */
-export function getStore(env: NodeJS.ProcessEnv = process.env): CollectionStore {
-  if (storeCache) return storeCache;
+export function redisCredentials(env: NodeJS.ProcessEnv = process.env): { url: string; token: string } | null {
   const url = env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL;
   const token = env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN;
-  storeCache =
-    url && token
-      ? new KeyValueStore(
-          // automaticDeserialization off: values must stay exact strings for compare-and-set.
-          redisClient(new Redis({ url, token, automaticDeserialization: false })),
-          loadSeed,
-        )
-      : new ReadOnlySeedStore(loadSeed);
+  return url && token ? { url, token } : null;
+}
+
+let storeCache: CollectionStore | undefined;
+
+/** Upstash Redis when it is connected, otherwise read-only db.json. */
+export function getStore(env: NodeJS.ProcessEnv = process.env): CollectionStore {
+  if (storeCache) return storeCache;
+  const credentials = redisCredentials(env);
+  storeCache = credentials
+    ? new KeyValueStore(
+        // automaticDeserialization off: values must stay exact strings for compare-and-set.
+        redisClient(new Redis({ ...credentials, automaticDeserialization: false })),
+        loadSeed,
+      )
+    : new ReadOnlySeedStore(loadSeed);
   return storeCache;
 }

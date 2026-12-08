@@ -1,12 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { AuthError, callerFrom, createToken, findUser, getAuthSecret, login, signup } from './auth.js';
 import type { Caller } from './auth.js';
+import { clientAddress, retryAfterSeconds } from './rateLimit.js';
+import type { RateLimits } from './rateLimit.js';
 import { ConflictError } from './store.js';
 import type { CollectionStore, Item } from './store.js';
 
 /**
- * A small REST API with the same behavior as json-server 1.0 (which the app
- * uses locally), for the routes the frontend calls:
+ * A small REST API, shaped like json-server 1.0 (the app's first mock API),
+ * for the routes the frontend calls:
  *
  *   GET    /api/:collection        list
  *   POST   /api/:collection        create (generated id, 201)
@@ -19,6 +21,9 @@ import type { CollectionStore, Item } from './store.js';
  *   - anyone signed in can read; a user sees only the orders they placed
  *   - anyone signed in can place an order (POST /api/orders), as themselves
  *   - every other change needs the admin role
+ *
+ * Rate limits (server/rateLimit.ts) answer 429 with Retry-After: sign-in and
+ * sign-up attempts per client address, changes per account.
  */
 
 // Collection name -> foreign key other records use to point at it (json-server convention).
@@ -66,9 +71,18 @@ async function readBody(request: Request): Promise<Record<string, unknown> | nul
   }
 }
 
+/** 429 Too Many Requests, with the number of seconds to wait. */
+const tooManyRequests = (reset: number, message: string) =>
+  error(429, message, { 'Retry-After': String(retryAfterSeconds(reset)) });
+
 const AUTH_ROUTES: Record<string, string> = { login: 'POST', signup: 'POST', me: 'GET' };
 
-async function handleAuthRequest(request: Request, store: CollectionStore, secret: string | null, action?: string) {
+async function handleAuthRequest(
+  request: Request,
+  store: CollectionStore,
+  { secret, limits }: { secret: string | null; limits: RateLimits | null },
+  action?: string,
+) {
   const method = request.method.toUpperCase();
   const expected = action ? AUTH_ROUTES[action] : undefined;
   if (!expected) return error(404, 'Not found');
@@ -80,6 +94,13 @@ async function handleAuthRequest(request: Request, store: CollectionStore, secre
       const caller = callerFrom(request, secret);
       const user = caller ? await findUser(store, caller.id) : null;
       return user ? json(user) : error(401, 'Session expirée. Reconnectez-vous.');
+    }
+    if (limits) {
+      const { success, reset } = await limits.signIn.limit(clientAddress(request));
+      if (!success) {
+        const minutes = Math.ceil(retryAfterSeconds(reset) / 60);
+        return tooManyRequests(reset, `Trop de tentatives de connexion. Réessayez dans ${minutes}\u00A0min.`);
+      }
     }
     const body = (await readBody(request)) ?? {};
     const user =
@@ -103,10 +124,17 @@ const canWrite = (caller: Caller, method: string, collection: string, id?: strin
 const visibleTo = (caller: Caller, collection: string, items: Item[]) =>
   caller.role === 'admin' || collection !== 'orders' ? items : items.filter((item) => String(item.createdBy) === caller.id);
 
+export interface ApiOptions {
+  /** Key that signs the tokens; null refuses every request (AUTH_SECRET missing on Vercel). */
+  secret?: string | null;
+  /** Sign-in and write limits; none when left out. */
+  limits?: RateLimits | null;
+}
+
 export async function handleApiRequest(
   request: Request,
   store: CollectionStore,
-  secret: string | null = getAuthSecret(),
+  { secret = getAuthSecret(), limits = null }: ApiOptions = {},
 ): Promise<Response> {
   const segments = new URL(request.url).pathname
     .replace(/^\/api\/?/, '')
@@ -116,7 +144,7 @@ export async function handleApiRequest(
   const [collection, id] = segments;
 
   if (collection === 'auth' && segments.length <= 2) {
-    return handleAuthRequest(request, store, secret, id);
+    return handleAuthRequest(request, store, { secret, limits }, id);
   }
 
   if (!collection || segments.length > 2 || !COLLECTIONS.includes(collection)) {
@@ -147,6 +175,11 @@ export async function handleApiRequest(
 
     if (!store.writable) {
       return error(503, 'The database is not configured yet, so data is read-only.');
+    }
+
+    if (limits) {
+      const { success, reset } = await limits.write.limit(caller.id);
+      if (!success) return tooManyRequests(reset, 'Too many changes in a short time. Wait a moment, then try again.');
     }
 
     if (method === 'DELETE') {

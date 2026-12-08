@@ -13,6 +13,7 @@ import {
   MenuItem,
   TextField,
 } from '@mui/material';
+import { writeErrorMessage } from '../utils/apiError';
 import type { SupplierData } from '../utils/api';
 import { parseFormNumber, validateSupplierForm } from '../utils/validation';
 import type { FormErrors, SupplierFormValues } from '../utils/validation';
@@ -85,8 +86,8 @@ export default function SupplierFormDialog({ open, onSave, onClose }: SupplierFo
         leadTime: parseFormNumber(values.leadTime),
         status: values.status as SupplierInput['status'],
       });
-    } catch {
-      setSaveError('Le fournisseur n’a pas pu être enregistré. Vérifiez la connexion, puis réessayez.');
+    } catch (error) {
+      setSaveError(writeErrorMessage(error, 'Le fournisseur n’a pas pu être enregistré. Vérifiez la connexion, puis réessayez.'));
     } finally {
       setSaving(false);
     }

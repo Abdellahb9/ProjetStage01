@@ -33,6 +33,7 @@ import {
   useGetSuppliersQuery,
   useUpdateOrderMutation,
 } from '../store/api';
+import { writeErrorMessage } from '../utils/apiError';
 import { calculateOrderTotal, sameId, transformOrderData } from '../utils/api';
 import type { OrderData } from '../utils/api';
 import { downloadCsv, ordersToCsv } from '../utils/csv';
@@ -257,8 +258,8 @@ export default function Orders() {
         order: { status: next, totalAmount: recalculated > 0 ? recalculated : order.totalAmount },
       }).unwrap();
       notify(`${order.orderNumber}\u00A0: ${statusLabel(next).toLowerCase()}.`, 'success');
-    } catch {
-      notify('Le statut n’a pas pu être modifié. Réessayez.', 'error');
+    } catch (error) {
+      notify(writeErrorMessage(error, 'Le statut n’a pas pu être modifié. Réessayez.'), 'error');
     }
   };
 

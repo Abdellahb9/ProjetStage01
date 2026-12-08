@@ -31,6 +31,7 @@ import {
   useGetSuppliersQuery,
   useUpdateProductMutation,
 } from '../store/api';
+import { writeErrorMessage } from '../utils/apiError';
 import type { ProductData } from '../utils/api';
 import { formatCount, formatCurrency, formatNumber } from '../utils/format';
 import { matchesQuery } from '../utils/search';
@@ -125,8 +126,8 @@ export default function Products() {
       await deleteProduct(product.id).unwrap();
       setToDelete(null);
       notify(`«\u00A0${product.name}\u00A0» supprimé.`, 'success');
-    } catch {
-      notify('Le produit n’a pas pu être supprimé. Réessayez.', 'error');
+    } catch (error) {
+      notify(writeErrorMessage(error, 'Le produit n’a pas pu être supprimé. Réessayez.'), 'error');
     }
   };
 

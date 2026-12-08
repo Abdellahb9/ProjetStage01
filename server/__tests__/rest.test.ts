@@ -29,7 +29,7 @@ function call(store: CollectionStore, method: string, path: string, body?: unkno
     headers['Content-Type'] = 'application/json';
     init.body = typeof body === 'string' ? body : JSON.stringify(body);
   }
-  return handleApiRequest(new Request(`http://localhost${path}`, init), store, SECRET);
+  return handleApiRequest(new Request(`http://localhost${path}`, init), store, { secret: SECRET });
 }
 
 async function list(store: CollectionStore, collection: string): Promise<Item[]> {

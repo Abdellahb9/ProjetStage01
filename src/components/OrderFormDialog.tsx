@@ -17,6 +17,7 @@ import {
 } from '@mui/material';
 import Add from '@mui/icons-material/Add';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import { writeErrorMessage } from '../utils/apiError';
 import { calculateOrderTotal, populateOrderItemFromProduct, sameId } from '../utils/api';
 import type { OrderData, OrderItem, ProductData, SupplierData } from '../utils/api';
 import { formatCurrency, toIsoDate } from '../utils/format';
@@ -143,8 +144,8 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
         items,
         totalAmount: calculateOrderTotal(items),
       });
-    } catch {
-      setSaveError('La commande n’a pas pu être envoyée. Vérifiez la connexion, puis réessayez.');
+    } catch (error) {
+      setSaveError(writeErrorMessage(error, 'La commande n’a pas pu être envoyée. Vérifiez la connexion, puis réessayez.'));
     } finally {
       setSaving(false);
     }
