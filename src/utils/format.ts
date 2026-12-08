@@ -32,7 +32,7 @@ const dateFormat = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'sho
  * No-break space. French puts a space before : ; ? ! and inside « », and a
  * line must not break there, nor between a number and its unit.
  */
-export const NBSP = ' ';
+export const NBSP = '\u00A0';
 const monthFormat = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric' });
 
 const toNumber = (value: unknown): number | null => {
