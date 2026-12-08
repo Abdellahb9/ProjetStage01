@@ -15,7 +15,6 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
 import { useGetOrdersQuery, useGetProductsQuery, useGetSuppliersQuery } from '../store/api';
 import type { OrderData, ProductData, SupplierData } from '../utils/api';
@@ -38,9 +37,10 @@ import {
   visibleOrders,
 } from '../utils/stats';
 import type { Datum } from '../utils/stats';
+import { useSearchParam } from '../utils/useSearchParam';
 import { BarList, ChartPanel, ColumnChart } from '../components/charts';
 import type { ChartTable } from '../components/charts';
-import { EmptyState, LoadingState, ORDER_STATUSES, PageHeader, Panel, StatCard, StatusChip, statusLabel } from '../components/ui';
+import { EmptyState, LoadingState, ORDER_STATUSES, PageHeader, Panel, StatCard, StatusChip, statusLabel, visuallyHidden } from '../components/ui';
 
 const TABS = [
   { value: 'stock', label: 'Stock' },
@@ -302,32 +302,19 @@ function SuppliersTab({ suppliers }: { suppliers: SupplierData[] }) {
 export default function Statistics() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
-  const [params, setParams] = useSearchParams();
   const idPrefix = useId();
+  const [requested, setTab] = useSearchParam('onglet', 'stock');
+  const [periodParam, setPeriod] = useSearchParam('periode', '6');
+  const [category, setCategory] = useSearchParam('categorie', ALL_CATEGORIES);
 
   const tabs = TABS.filter((t) => !('adminOnly' in t) || isAdmin);
-  const requested = params.get('onglet');
   const tab: TabValue = tabs.some((t) => t.value === requested) ? (requested as TabValue) : 'stock';
-  const periodParam = params.get('periode');
   const period = periodParam === HISTORY ? 0 : (PERIODS.find((p) => p > 0 && String(p) === periodParam) ?? 6);
-  const category = params.get('categorie') ?? ALL_CATEGORIES;
 
   const products = useGetProductsQuery();
   const orders = useGetOrdersQuery();
   const suppliers = useGetSuppliersQuery(undefined, { skip: !isAdmin });
   const queries = [products, orders, suppliers];
-
-  // Change one URL parameter, dropping it when it is back to its default.
-  const setParam = (name: string, value: string, fallback: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (value === fallback) next.delete(name);
-        else next.set(name, value);
-        return next;
-      },
-      { replace: true },
-    );
 
   if (queries.some((q) => q.isLoading)) {
     return <LoadingState label="Chargement des statistiques…" />;
@@ -356,7 +343,7 @@ export default function Statistics() {
 
       <Tabs
         value={tab}
-        onChange={(_, value: TabValue) => setParam('onglet', value, 'stock')}
+        onChange={(_, value: TabValue) => setTab(value)}
         aria-label="Sections des statistiques"
         sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
       >
@@ -370,13 +357,13 @@ export default function Statistics() {
           {tabs.find((t) => t.value === tab)?.label}
         </Typography>
         {tab === 'stock' && (
-          <StockTab products={productList} category={category} onCategory={(v) => setParam('categorie', v, ALL_CATEGORIES)} />
+          <StockTab products={productList} category={category} onCategory={setCategory} />
         )}
         {tab === 'commandes' && (
           <OrdersTab
             orders={orderList}
             period={period}
-            onPeriod={(v) => setParam('periode', v === 0 ? HISTORY : String(v), '6')}
+            onPeriod={(v) => setPeriod(v === 0 ? HISTORY : String(v))}
             isAdmin={isAdmin}
           />
         )}
@@ -385,16 +372,3 @@ export default function Statistics() {
     </>
   );
 }
-
-const visuallyHidden = {
-  position: 'absolute',
-  // Explicit px: in sx, width/height 1 would mean 100%.
-  width: '1px',
-  height: '1px',
-  p: 0,
-  m: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-} as const;

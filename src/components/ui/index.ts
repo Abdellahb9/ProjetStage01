@@ -14,3 +14,4 @@ export { useNotify } from './useNotify';
 export { ORDER_STATUSES, SUPPLIER_STATUSES, STATUS_STYLE, statusLabel } from './status';
 export type { OrderStatus, SupplierStatus } from './status';
 export { useDocumentTitle } from './useDocumentTitle';
+export { visuallyHidden } from './visuallyHidden';

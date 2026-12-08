@@ -39,14 +39,15 @@ export const api = createApi({
         method: 'PUT',
         body: product,
       }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: 'Product', id }],
+      // The list query provides the plain 'Product' tag, which an id-only tag would not reach.
+      invalidatesTags: ['Product'],
     }),
     deleteProduct: builder.mutation<void, Id>({
       query: (id) => ({
         url: `products/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (_result, _error, id) => [{ type: 'Product', id }],
+      invalidatesTags: ['Product'],
     }),
 
     // Suppliers
@@ -72,14 +73,15 @@ export const api = createApi({
         method: 'PATCH',
         body: supplier,
       }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: 'Supplier', id }],
+      invalidatesTags: ['Supplier'],
     }),
     deleteSupplier: builder.mutation<void, Id>({
       query: (id) => ({
         url: `suppliers/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (_result, _error, id) => [{ type: 'Supplier', id }],
+      // Deleting a supplier also clears supplierId on its products.
+      invalidatesTags: ['Supplier', 'Product'],
     }),
 
     // Categories

@@ -1,4 +1,11 @@
-import { getPasswordStrength, isValidEmail } from '../validation';
+import {
+  getPasswordStrength,
+  isValidEmail,
+  parseFormNumber,
+  validateProductForm,
+  validateSupplierForm,
+} from '../validation';
+import type { ProductFormValues, SupplierFormValues } from '../validation';
 
 describe('isValidEmail', () => {
   it.each(['admin@inventory.com', ' user@site.fr ', 'a.b+c@d.co'])('accepts %s', (email) => {
@@ -16,5 +23,63 @@ describe('getPasswordStrength', () => {
     expect(getPasswordStrength('123456')).toBe('weak');
     expect(getPasswordStrength('12345678')).toBe('fair');
     expect(getPasswordStrength('1234567890')).toBe('strong');
+  });
+});
+
+describe('validateProductForm', () => {
+  const valid: ProductFormValues = {
+    name: 'Webcam HD',
+    category: 'Accessoires',
+    supplierId: '1',
+    quantity: '0',
+    price: '45,5',
+    reorderPoint: '',
+    description: '',
+  };
+
+  it('accepts a complete product, a zero quantity, a decimal comma and an empty reorder point', () => {
+    expect(validateProductForm(valid)).toEqual({});
+  });
+
+  it('flags each missing or invalid field', () => {
+    const errors = validateProductForm({
+      name: ' ',
+      category: '',
+      supplierId: '',
+      quantity: '2.5',
+      price: '0',
+      reorderPoint: '-1',
+      description: '',
+    });
+    expect(Object.keys(errors).sort()).toEqual(['category', 'name', 'price', 'quantity', 'reorderPoint', 'supplierId']);
+  });
+});
+
+describe('validateSupplierForm', () => {
+  const valid: SupplierFormValues = {
+    name: 'Atlas Informatique',
+    email: 'contact@atlas.ma',
+    phone: '',
+    address: '',
+    rating: '4,5',
+    leadTime: '7',
+    status: 'Actif',
+  };
+
+  it('accepts a complete supplier', () => {
+    expect(validateSupplierForm(valid)).toEqual({});
+  });
+
+  it('flags a bad e-mail, an out-of-range rating and a fractional lead time', () => {
+    const errors = validateSupplierForm({ ...valid, email: 'contact@atlas', rating: '6', leadTime: '1.5' });
+    expect(Object.keys(errors).sort()).toEqual(['email', 'leadTime', 'rating']);
+  });
+});
+
+describe('parseFormNumber', () => {
+  it('reads decimal commas and falls back on blanks', () => {
+    expect(parseFormNumber('12,5')).toBe(12.5);
+    expect(parseFormNumber('', 20)).toBe(20);
+    expect(parseFormNumber('abc', 3)).toBe(3);
   });
 });

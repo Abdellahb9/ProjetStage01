@@ -14,3 +14,63 @@ export function getPasswordStrength(password: string): PasswordStrength {
   if (password.length < 10) return 'fair';
   return 'strong';
 }
+
+/** Field name → message, only for the fields that are wrong. */
+export type FormErrors<T> = Partial<Record<keyof T, string>>;
+
+const isBlank = (value: string) => value.trim() === '';
+const toNumber = (value: string) => (isBlank(value) ? NaN : Number(value.replace(',', '.')));
+const isWholeAtLeastZero = (value: string) => Number.isInteger(toNumber(value)) && toNumber(value) >= 0;
+
+/** The product form, as typed (numbers are still text). */
+export interface ProductFormValues {
+  name: string;
+  category: string;
+  supplierId: string;
+  quantity: string;
+  price: string;
+  reorderPoint: string;
+  description: string;
+}
+
+export function validateProductForm(values: ProductFormValues): FormErrors<ProductFormValues> {
+  const errors: FormErrors<ProductFormValues> = {};
+  if (isBlank(values.name)) errors.name = 'Indiquez le nom du produit.';
+  if (isBlank(values.category)) errors.category = 'Indiquez une catégorie.';
+  if (isBlank(values.supplierId)) errors.supplierId = 'Choisissez un fournisseur.';
+  if (!isWholeAtLeastZero(values.quantity)) errors.quantity = 'Indiquez un nombre entier, 0 ou plus.';
+  // A price of 0 would leave the product out of order totals.
+  if (!(toNumber(values.price) > 0)) errors.price = 'Indiquez un prix supérieur à 0.';
+  if (!isBlank(values.reorderPoint) && !isWholeAtLeastZero(values.reorderPoint)) {
+    errors.reorderPoint = 'Indiquez un nombre entier, 0 ou plus.';
+  }
+  return errors;
+}
+
+/** The supplier form, as typed (numbers are still text). */
+export interface SupplierFormValues {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  rating: string;
+  leadTime: string;
+  status: string;
+}
+
+export function validateSupplierForm(values: SupplierFormValues): FormErrors<SupplierFormValues> {
+  const errors: FormErrors<SupplierFormValues> = {};
+  if (isBlank(values.name)) errors.name = 'Indiquez le nom du fournisseur.';
+  if (isBlank(values.email)) errors.email = 'Indiquez une adresse e-mail.';
+  else if (!isValidEmail(values.email)) errors.email = 'Cette adresse e-mail n’est pas valide (exemple : contact@societe.ma).';
+  const rating = toNumber(values.rating);
+  if (!(rating >= 0 && rating <= 5)) errors.rating = 'Indiquez une note entre 0 et 5.';
+  if (!isWholeAtLeastZero(values.leadTime)) errors.leadTime = 'Indiquez un nombre de jours entier, 0 ou plus.';
+  return errors;
+}
+
+/** Reads a number typed in a form, accepting a decimal comma ("12,5"). */
+export function parseFormNumber(value: string, fallback = 0): number {
+  const number = toNumber(value);
+  return Number.isFinite(number) ? number : fallback;
+}

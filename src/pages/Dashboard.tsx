@@ -121,8 +121,8 @@ export default function Dashboard() {
           title="À recommander"
           description="Produits au niveau de leur seuil de réapprovisionnement ou en dessous, les plus urgents d’abord."
           action={
-            <Button component={RouterLink} to="/app/products" size="small">
-              Voir les produits
+            <Button component={RouterLink} to="/app/products?stock=a-recommander" size="small">
+              Voir la liste
             </Button>
           }
           flush

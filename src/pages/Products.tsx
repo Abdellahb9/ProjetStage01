@@ -1,429 +1,383 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import {
+  Alert,
   Box,
   Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  TextField,
-  Typography,
-  Alert,
-  Snackbar,
-  FormControl,
-  InputLabel,
-  Select,
+  IconButton,
+  InputAdornment,
+  Link,
   MenuItem,
+  Paper,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  Paper,
-  IconButton,
-  Chip,
-  InputAdornment,
+  TextField,
+  Tooltip,
+  Typography,
 } from '@mui/material';
-import {
-  Add as AddIcon,
-  Edit as EditIcon,
-  Delete as DeleteIcon,
-  Search as SearchIcon,
-} from '@mui/icons-material';
-import { productAPI, sameId, supplierAPI, updateSupplierProductsCount } from '../utils/api';
-import type { Id, ProductData as Product, SupplierData as Supplier } from '../utils/api';
+import { Link as RouterLink } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import Add from '@mui/icons-material/Add';
+import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import Search from '@mui/icons-material/Search';
 import { useAuth } from '../contexts/useAuth';
+import {
+  api,
+  useCreateProductMutation,
+  useDeleteProductMutation,
+  useGetProductsQuery,
+  useGetSuppliersQuery,
+  useUpdateProductMutation,
+} from '../store/api';
+import { sameId, updateSupplierProductsCount } from '../utils/api';
+import type { Id, ProductData } from '../utils/api';
+import { formatCurrency, formatNumber } from '../utils/format';
+import { matchesQuery } from '../utils/search';
+import { categoryKey, countByCategory } from '../utils/stats';
+import { getStockLevel } from '../utils/stock';
+import { useSearchParam } from '../utils/useSearchParam';
+import { ConfirmDialog, EmptyState, LoadingState, PageHeader, StockGauge, useNotify, visuallyHidden } from '../components/ui';
+import ProductFormDialog from '../components/ProductFormDialog';
+import type { ProductInput } from '../components/ProductFormDialog';
+import { fontMono } from '../theme';
+
+const ALL_CATEGORIES = 'toutes';
+const STOCK_FILTERS = [
+  { value: 'tous', label: 'Tous les niveaux' },
+  { value: 'a-recommander', label: 'À recommander' },
+  { value: 'rupture', label: 'En rupture' },
+] as const;
+
+function matchesStockFilter(product: ProductData, filter: string): boolean {
+  const level = getStockLevel(product.quantity, product.reorderPoint);
+  if (filter === 'a-recommander') return level !== 'ok';
+  if (filter === 'rupture') return level === 'out';
+  return true;
+}
+
+const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n > 1 ? many : one}`;
 
 export default function Products() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
-  const [products, setProducts] = useState<Product[]>([]);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [openDialog, setOpenDialog] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('');
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' | 'warning' | 'info' });
+  const notify = useNotify();
+  const dispatch = useDispatch();
 
-  const [formData, setFormData] = useState({
-    name: '',
-    quantity: '',
-    price: '',
-    category: '',
-    supplierId: '',
-    description: '',
-    reorderPoint: '20',
+  const products = useGetProductsQuery();
+  const suppliers = useGetSuppliersQuery();
+  const [createProduct] = useCreateProductMutation();
+  const [updateProduct] = useUpdateProductMutation();
+  const [deleteProduct, { isLoading: isDeleting }] = useDeleteProductMutation();
+
+  const [query, setQuery] = useSearchParam('q');
+  const [categoryParam, setCategory] = useSearchParam('categorie', ALL_CATEGORIES);
+  const [stockParam, setStock] = useSearchParam('stock', 'tous');
+
+  // The form remounts with a new key on each opening, so it starts from the right product.
+  const [form, setForm] = useState<{ open: boolean; key: number; product: ProductData | null }>({
+    open: false,
+    key: 0,
+    product: null,
   });
+  const [toDelete, setToDelete] = useState<ProductData | null>(null);
 
-  const fetchData = useCallback(async () => {
-    try {
-      const [productsData, suppliersData] = await Promise.all([
-        productAPI.getAll(),
-        supplierAPI.getAll(),
-      ]);
-      setProducts(productsData);
-      setSuppliers(suppliersData);
-    } catch (error) {
-      console.error('Error fetching data:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const handleOpenDialog = (product?: Product) => {
-    if (!isAdmin) return; // Restrict to admin
-    if (product) {
-      setEditingProduct(product);
-      setFormData({
-        name: product.name,
-        quantity: product.quantity.toString(),
-        price: product.price.toString(),
-        category: product.category,
-        supplierId: product.supplierId.toString(),
-        description: product.description,
-        reorderPoint: product.reorderPoint?.toString() || '20',
-      });
-    } else {
-      setEditingProduct(null);
-      setFormData({
-        name: '',
-        quantity: '',
-        price: '',
-        category: '',
-        supplierId: '',
-        description: '',
-        reorderPoint: '20',
-      });
-    }
-    setOpenDialog(true);
-  };
-
-  const handleCloseDialog = () => {
-    setOpenDialog(false);
-    setEditingProduct(null);
-    setFormData({
-      name: '',
-      quantity: '',
-      price: '',
-      category: '',
-      supplierId: '',
-      description: '',
-      reorderPoint: '20',
-    });
-  };
-
-  const handleSubmit = async () => {
-    try {
-      const productData = {
-        name: formData.name,
-        quantity: parseInt(formData.quantity),
-        price: parseFloat(formData.price),
-        category: formData.category,
-        supplierId: formData.supplierId,
-        description: formData.description,
-        reorderPoint: parseInt(formData.reorderPoint) || 20,
-      };
-
-      const oldSupplierId = editingProduct?.supplierId;
-      const newSupplierId = productData.supplierId;
-
-      if (editingProduct) {
-        await productAPI.update(editingProduct.id, productData);
-        setSnackbar({ open: true, message: 'Product updated successfully!', severity: 'success' });
-      } else {
-        await productAPI.create(productData);
-        setSnackbar({ open: true, message: 'Product created successfully!', severity: 'success' });
-      }
-
-      // Refresh products first, then update productsCount
-      await fetchData();
-      const updatedProducts = await productAPI.getAll();
-      
-      // Update productsCount for both old and new suppliers if supplier changed
-      if (editingProduct && !sameId(oldSupplierId, newSupplierId)) {
-        if (oldSupplierId) {
-          await updateSupplierProductsCount(oldSupplierId, updatedProducts);
-        }
-        if (newSupplierId) {
-          await updateSupplierProductsCount(newSupplierId, updatedProducts);
-        }
-      } else {
-        // Update productsCount for the current supplier
-        await updateSupplierProductsCount(newSupplierId, updatedProducts);
-      }
-
-      handleCloseDialog();
-    } catch {
-      setSnackbar({ open: true, message: 'Error saving product', severity: 'error' });
-    }
-  };
-
-  const handleDelete = async (id: Id) => {
-    if (window.confirm('Are you sure you want to delete this product?')) {
-      try {
-        const productToDelete = products.find(p => p.id === id);
-        const supplierId = productToDelete?.supplierId;
-        
-        await productAPI.delete(id);
-        setSnackbar({ open: true, message: 'Product deleted successfully!', severity: 'success' });
-        
-        // Refresh products first, then update productsCount
-        await fetchData();
-        const updatedProducts = await productAPI.getAll();
-        
-        // Update productsCount for the supplier
-        if (supplierId) {
-          await updateSupplierProductsCount(supplierId, updatedProducts);
-        }
-      } catch {
-        setSnackbar({ open: true, message: 'Error deleting product', severity: 'error' });
-      }
-    }
-  };
-
-  const filteredProducts = products.filter(product => {
-    const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         product.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = !selectedCategory || product.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
-
-  const categories = Array.from(new Set(products.map(p => p.category)));
-
-  const getSupplierName = (supplierId: Id) => {
-    const supplier = suppliers.find(s => sameId(s.id, supplierId));
-    return supplier ? supplier.name : 'Unknown';
-  };
-
-  if (loading) {
-    return <Typography>Loading products...</Typography>;
+  if (products.isLoading || suppliers.isLoading) {
+    return <LoadingState label="Chargement des produits…" />;
   }
 
+  const productList = products.data ?? [];
+  const supplierList = suppliers.data ?? [];
+  const supplierName = new Map(supplierList.map((s) => [String(s.id), s.name]));
+  const categories = countByCategory(productList);
+
+  // Ignore values from an old link that no longer match an option.
+  const category = categories.some((c) => c.key === categoryParam) ? categoryParam : ALL_CATEGORIES;
+  const stock = STOCK_FILTERS.some((f) => f.value === stockParam) ? stockParam : 'tous';
+  const filtersActive = query.trim() !== '' || category !== ALL_CATEGORIES || stock !== 'tous';
+
+  const visible = productList.filter(
+    (p) =>
+      matchesQuery(query, p.name, p.description, `SKU-${p.id}`) &&
+      (category === ALL_CATEGORIES || categoryKey(p.category) === category) &&
+      matchesStockFilter(p, stock),
+  );
+
+  const clearFilters = () => {
+    setQuery('');
+    setCategory(ALL_CATEGORIES);
+    setStock('tous');
+  };
+
+  const openForm = (product: ProductData | null) => setForm((prev) => ({ open: true, key: prev.key + 1, product }));
+  const closeForm = () => setForm((prev) => ({ ...prev, open: false }));
+
+  // Each supplier stores how many products it supplies; recount the ones a change touched.
+  const syncSupplierCounts = async (supplierIds: (Id | null | undefined)[], nextProducts: ProductData[]) => {
+    // Skip ids of suppliers that were deleted since: there is no count left to update.
+    const ids = [...new Set(supplierIds.filter((id) => supplierName.has(String(id))).map(String))];
+    await Promise.all(ids.map((id) => updateSupplierProductsCount(id, nextProducts)));
+    dispatch(api.util.invalidateTags(['Supplier']));
+  };
+
+  const handleSave = async (input: ProductInput) => {
+    const editing = form.product;
+    if (editing) {
+      await updateProduct({ id: editing.id, product: input }).unwrap();
+      closeForm();
+      notify(`« ${input.name} » enregistré.`, 'success');
+      const next = productList.map((p) => (sameId(p.id, editing.id) ? { ...p, ...input } : p));
+      await syncSupplierCounts([editing.supplierId, input.supplierId], next);
+    } else {
+      const created = await createProduct(input).unwrap();
+      closeForm();
+      notify(`« ${input.name} » ajouté au catalogue.`, 'success');
+      await syncSupplierCounts([input.supplierId], [...productList, created]);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!toDelete) return;
+    const product = toDelete;
+    try {
+      await deleteProduct(product.id).unwrap();
+      setToDelete(null);
+      notify(`« ${product.name} » supprimé.`, 'success');
+      await syncSupplierCounts(
+        [product.supplierId],
+        productList.filter((p) => !sameId(p.id, product.id)),
+      );
+    } catch {
+      notify('Le produit n’a pas pu être supprimé. Réessayez.', 'error');
+    }
+  };
+
   return (
-    <Box display="flex" flexDirection="column" gap={4}>
-      <Box display="flex" flexDirection={{ xs: 'column', md: 'row' }} alignItems={{ xs: 'flex-start', md: 'center' }} justifyContent="space-between" gap={3}>
-        <Box>
-          <Typography variant="overline" color="primary.main" fontWeight={700} letterSpacing={1.5}>
-            Inventory
-          </Typography>
-          <Typography variant="h3" fontWeight={700}>
-            Products Management
-          </Typography>
-          <Typography variant="body1" color="text.secondary" mt={1.5} maxWidth="md">
-            Manage catalog, track stock levels, and keep supplier information aligned for every product.
-          </Typography>
-        </Box>
-        {isAdmin && (
-          <Button
-            variant="contained"
-            size="large"
-            startIcon={<AddIcon />}
-            onClick={() => handleOpenDialog()}
-            sx={{ borderRadius: 3, px: 3, py: 1.5, fontWeight: 600 }}
-          >
-            Add Product
+    <>
+      <PageHeader
+        title="Produits"
+        description="Le catalogue, le stock de chaque produit et son fournisseur."
+        actions={
+          isAdmin && (
+            <Button variant="contained" startIcon={<Add />} onClick={() => openForm(null)}>
+              Ajouter un produit
+            </Button>
+          )
+        }
+      />
+
+      {(products.isError || suppliers.isError) && (
+        <Alert
+          severity="error"
+          sx={{ mb: 3 }}
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => {
+                if (products.isError) products.refetch();
+                if (suppliers.isError) suppliers.refetch();
+              }}
+            >
+              Réessayer
+            </Button>
+          }
+        >
+          {products.isError ? 'Les produits n’ont pas pu être chargés.' : 'Les noms des fournisseurs n’ont pas pu être chargés.'}
+        </Alert>
+      )}
+
+      <Box
+        role="search"
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'minmax(0, 1fr) 15rem 13rem' },
+          gap: 2,
+          mb: 2,
+        }}
+      >
+        <TextField
+          type="search"
+          label="Rechercher"
+          placeholder="Nom, description ou SKU…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          sx={{ gridColumn: { sm: '1 / -1', md: 'auto' } }}
+          slotProps={{
+            htmlInput: { spellCheck: false, autoComplete: 'off' },
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Search fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+        <TextField select label="Catégorie" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <MenuItem value={ALL_CATEGORIES}>Toutes les catégories</MenuItem>
+          {categories.map((c) => (
+            <MenuItem key={c.key} value={c.key}>
+              {c.label} ({formatNumber(c.value)})
+            </MenuItem>
+          ))}
+        </TextField>
+        <TextField select label="Niveau de stock" value={stock} onChange={(e) => setStock(e.target.value)}>
+          {STOCK_FILTERS.map((f) => (
+            <MenuItem key={f.value} value={f.value}>
+              {f.label}
+            </MenuItem>
+          ))}
+        </TextField>
+      </Box>
+
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 36, mb: 1 }}>
+        <Typography role="status" variant="body2" color="text.secondary">
+          {filtersActive
+            ? `${formatNumber(visible.length)} sur ${plural(productList.length, 'produit', 'produits')}`
+            : plural(productList.length, 'produit', 'produits')}
+        </Typography>
+        {filtersActive && (
+          <Button size="small" onClick={clearFilters}>
+            Effacer les filtres
           </Button>
         )}
       </Box>
 
-      <Paper elevation={0} sx={{ p: 3, borderRadius: 4, boxShadow: 'soft', display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, alignItems: { md: 'center' } }}>
-        <TextField
-          placeholder="Search products, categories, or descriptions..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon color="action" />
-              </InputAdornment>
-            ),
-          }}
-          sx={{ flex: 1, minWidth: 240 }}
-        />
-        <FormControl sx={{ minWidth: 200 }}>
-          <InputLabel>Category</InputLabel>
-          <Select
-            value={selectedCategory}
-            label="Category"
-            onChange={(e) => setSelectedCategory(e.target.value)}
-          >
-            <MenuItem value="">All Categories</MenuItem>
-            {categories.map((category) => (
-              <MenuItem key={category} value={category}>
-                {category}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      </Paper>
-
-      <Paper elevation={0} sx={{ borderRadius: 4, boxShadow: 'large' }}>
-        <TableContainer sx={{ maxHeight: 640 }}>
-          <Table stickyHeader>
-            <TableHead>
-              <TableRow>
-                <TableCell>ID</TableCell>
-                <TableCell>Name</TableCell>
-                <TableCell>Category</TableCell>
-                <TableCell align="center">Quantity</TableCell>
-                <TableCell align="right">Price</TableCell>
-                <TableCell>Supplier</TableCell>
-                <TableCell>Description</TableCell>
-                {isAdmin && <TableCell align="center">Actions</TableCell>}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {filteredProducts.map((product) => (
-                <TableRow key={product.id} hover>
-                  <TableCell>
-                    <Typography fontWeight={600}>{product.id}</Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography fontWeight={600}>{product.name}</Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      SKU-{product.id}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Chip label={product.category} size="small" color="primary" sx={{ borderRadius: 2 }} />
-                  </TableCell>
-                  <TableCell align="center">
-                    <Typography fontWeight={600}>{product.quantity}</Typography>
-                  </TableCell>
-                  <TableCell align="right">
-                    <Typography fontWeight={600}>€{(product.price ?? 0).toFixed(2)}</Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography>{getSupplierName(product.supplierId)}</Typography>
-                  </TableCell>
-                  <TableCell sx={{ maxWidth: 240 }}>
-                    <Typography variant="body2" color="text.secondary" noWrap>
-                      {product.description}
-                    </Typography>
-                  </TableCell>
+      <Paper sx={{ overflow: 'hidden' }}>
+        {visible.length === 0 ? (
+          productList.length === 0 ? (
+            <EmptyState
+              title="Aucun produit"
+              description={isAdmin ? 'Ajoutez un premier produit pour suivre son stock.' : 'Le catalogue est vide pour le moment.'}
+              action={
+                isAdmin && (
+                  <Button variant="outlined" startIcon={<Add />} onClick={() => openForm(null)}>
+                    Ajouter un produit
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <EmptyState
+              title="Aucun produit ne correspond"
+              description="Essayez un autre mot, ou une autre catégorie."
+              action={
+                <Button variant="outlined" onClick={clearFilters}>
+                  Effacer les filtres
+                </Button>
+              }
+            />
+          )
+        ) : (
+          <TableContainer>
+            <Table sx={{ minWidth: isAdmin ? 900 : 820 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>SKU</TableCell>
+                  <TableCell>Produit</TableCell>
+                  <TableCell>Catégorie</TableCell>
+                  <TableCell>Stock</TableCell>
+                  <TableCell align="right">Prix unitaire</TableCell>
+                  <TableCell>Fournisseur</TableCell>
+                  {/* Positioned, so the hidden label stays inside the scrolling table. */}
                   {isAdmin && (
-                    <TableCell align="center">
-                      <IconButton onClick={() => handleOpenDialog(product)} color="primary" size="small">
-                        <EditIcon />
-                      </IconButton>
-                      <IconButton onClick={() => handleDelete(product.id)} color="error" size="small">
-                        <DeleteIcon />
-                      </IconButton>
+                    <TableCell align="right" sx={{ position: 'relative' }}>
+                      <Box component="span" sx={visuallyHidden}>
+                        Actions
+                      </Box>
                     </TableCell>
                   )}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+              </TableHead>
+              <TableBody>
+                {visible.map((product) => {
+                  const supplier = product.supplierId != null ? supplierName.get(String(product.supplierId)) : undefined;
+                  return (
+                    <TableRow key={product.id} hover>
+                      <TableCell sx={{ fontFamily: fontMono, fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>
+                        SKU-{product.id}
+                      </TableCell>
+                      <TableCell sx={{ maxWidth: 280 }}>
+                        <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{product.name}</Typography>
+                        {product.description && (
+                          <Typography variant="body2" color="text.secondary" noWrap title={product.description}>
+                            {product.description}
+                          </Typography>
+                        )}
+                      </TableCell>
+                      <TableCell>{product.category}</TableCell>
+                      <TableCell>
+                        <StockGauge quantity={product.quantity} reorderPoint={product.reorderPoint} width={72} />
+                      </TableCell>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                        {formatCurrency(product.price)}
+                      </TableCell>
+                      <TableCell>
+                        {supplier === undefined ? (
+                          <Typography variant="body2" color="text.secondary">
+                            Aucun
+                          </Typography>
+                        ) : isAdmin ? (
+                          <Link
+                            component={RouterLink}
+                            to={`/app/suppliers?fournisseur=${encodeURIComponent(String(product.supplierId))}`}
+                          >
+                            {supplier}
+                          </Link>
+                        ) : (
+                          supplier
+                        )}
+                      </TableCell>
+                      {isAdmin && (
+                        <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0.5 }}>
+                          <Tooltip title="Modifier">
+                            <IconButton aria-label={`Modifier ${product.name}`} onClick={() => openForm(product)}>
+                              <EditOutlined fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Supprimer">
+                            <IconButton aria-label={`Supprimer ${product.name}`} onClick={() => setToDelete(product)}>
+                              <DeleteOutline fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
       </Paper>
 
       {isAdmin && (
-      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>
-          {editingProduct ? 'Edit Product' : 'Add New Product'}
-        </DialogTitle>
-        <DialogContent sx={{ pt: 2 }}>
-          <Box display="flex" flexDirection="column" gap={2.5} mt={1}>
-            <TextField
-              label="Product Name"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              fullWidth
-              required
-            />
-            <Box display="flex" flexDirection={{ xs: 'column', sm: 'row' }} gap={2.5}>
-              <TextField
-                label="Quantity"
-                type="number"
-                value={formData.quantity}
-                onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-                fullWidth
-                required
-              />
-              <TextField
-                label="Price"
-                type="number"
-                value={formData.price}
-                onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                fullWidth
-                required
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      €
-                    </InputAdornment>
-                  ),
-                }}
-              />
-            </Box>
-            <Box display="flex" flexDirection={{ xs: 'column', sm: 'row' }} gap={2.5}>
-              <TextField
-                label="Category"
-                value={formData.category}
-                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                fullWidth
-                required
-              />
-              <FormControl fullWidth required>
-                <InputLabel>Supplier</InputLabel>
-                <Select
-                  value={formData.supplierId || ''}
-                  label="Supplier"
-                  onChange={(e) => setFormData({ ...formData, supplierId: e.target.value })}
-                >
-                  <MenuItem value="">Select a supplier</MenuItem>
-                  {suppliers.map((supplier) => (
-                    <MenuItem key={supplier.id} value={supplier.id}>
-                      {supplier.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Box>
-            <TextField
-              label="Description"
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              fullWidth
-              multiline
-              rows={4}
-            />
-            <TextField
-              label="Point de réapprovisionnement"
-              type="number"
-              value={formData.reorderPoint}
-              onChange={(e) => setFormData({ ...formData, reorderPoint: e.target.value })}
-              fullWidth
-              helperText="Seuil d'alerte pour le stock faible"
-              inputProps={{ min: 0 }}
-            />
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 3 }}>
-          <Button onClick={handleCloseDialog}>Cancel</Button>
-          <Button onClick={handleSubmit} variant="contained" sx={{ borderRadius: 3, px: 3 }}>
-            {editingProduct ? 'Update' : 'Create'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        <>
+          <ProductFormDialog
+            key={form.key}
+            open={form.open}
+            product={form.product}
+            suppliers={supplierList}
+            categories={categories.map((c) => c.label)}
+            onSave={handleSave}
+            onClose={closeForm}
+          />
+          <ConfirmDialog
+            open={toDelete !== null}
+            title={`Supprimer « ${toDelete?.name ?? ''} » ?`}
+            description="Le produit sera retiré du catalogue. Cette action est définitive."
+            confirmLabel="Supprimer le produit"
+            destructive
+            loading={isDeleting}
+            onConfirm={handleDelete}
+            onClose={() => setToDelete(null)}
+          />
+        </>
       )}
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={6000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-      >
-        <Alert severity={snackbar.severity} onClose={() => setSnackbar({ ...snackbar, open: false })}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
-    </Box>
+    </>
   );
 }
