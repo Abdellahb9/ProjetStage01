@@ -39,7 +39,7 @@ import { formatCurrency, formatNumber } from '../utils/format';
 import { matchesQuery } from '../utils/search';
 import { categoryKey, countByCategory } from '../utils/stats';
 import { getStockLevel } from '../utils/stock';
-import { useSearchParam } from '../utils/useSearchParam';
+import { useClearSearchParams, useSearchParam } from '../utils/useSearchParam';
 import { ConfirmDialog, EmptyState, LoadingState, PageHeader, StockGauge, useNotify, visuallyHidden } from '../components/ui';
 import ProductFormDialog from '../components/ProductFormDialog';
 import type { ProductInput } from '../components/ProductFormDialog';
@@ -76,6 +76,7 @@ export default function Products() {
   const [query, setQuery] = useSearchParam('q');
   const [categoryParam, setCategory] = useSearchParam('categorie', ALL_CATEGORIES);
   const [stockParam, setStock] = useSearchParam('stock', 'tous');
+  const clearFilters = useClearSearchParams(['q', 'categorie', 'stock']);
 
   // The form remounts with a new key on each opening, so it starts from the right product.
   const [form, setForm] = useState<{ open: boolean; key: number; product: ProductData | null }>({
@@ -105,12 +106,6 @@ export default function Products() {
       (category === ALL_CATEGORIES || categoryKey(p.category) === category) &&
       matchesStockFilter(p, stock),
   );
-
-  const clearFilters = () => {
-    setQuery('');
-    setCategory(ALL_CATEGORIES);
-    setStock('tous');
-  };
 
   const openForm = (product: ProductData | null) => setForm((prev) => ({ open: true, key: prev.key + 1, product }));
   const closeForm = () => setForm((prev) => ({ ...prev, open: false }));
