@@ -31,7 +31,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
   const refs = { email: useRef<HTMLInputElement>(null), password: useRef<HTMLInputElement>(null) };
 
-  const { login, isAuthenticated } = useAuth();
+  const { login, isAuthenticated, sessionError } = useAuth();
   const location = useLocation();
   // ProtectedRoute sends the page the user asked for; go back there after login.
   const from = (location.state as { from?: Location } | null)?.from;
@@ -108,10 +108,17 @@ export default function Login() {
         </Box>
       }
     >
-      {serverError && (
+      {serverError ? (
         <Alert severity="error" sx={{ mb: 2 }}>
           {serverError}
         </Alert>
+      ) : (
+        // Why the previous session was not restored (expired, server unreachable).
+        sessionError && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            {sessionError}
+          </Alert>
+        )
       )}
 
       <Box component="form" noValidate onSubmit={handleSubmit}>

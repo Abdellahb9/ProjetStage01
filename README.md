@@ -42,7 +42,7 @@ Built with React 19, TypeScript and MUI. The interface is in French.
 - **UI**: MUI v7 (Emotion), IBM Plex Sans and IBM Plex Mono (`@fontsource`)
 - **Data**: Redux Toolkit Query
 - **Routing**: React Router v7, with one code chunk per page
-- **Backend**: JSON Server locally; on Vercel, Vercel Functions (`api/`) with Upstash Redis
+- **Backend**: one REST handler (`server/`), run by Vercel Functions (`api/`) with Upstash Redis in production and by a small Node server locally; sign-in with scrypt password hashes and signed tokens
 - **Tests**: Jest and Testing Library
 
 ## Getting Started
@@ -64,12 +64,13 @@ Built with React 19, TypeScript and MUI. The interface is in French.
    npm ci
    ```
 
-3. **Start the mock API server**
+3. **Start the API server**
    ```bash
    npm run server
    ```
-   json-server writes every change into `db.json`, which is also the initial data
-   on Vercel. Revert it with `git checkout db.json` if you don't want to keep test edits.
+   It runs the same code as the Vercel Functions, on port 3001. Data starts from
+   `db.json` and stays in memory: restarting the server resets it, and `db.json`
+   (also the initial data on Vercel) never changes while you test.
 
 4. **Start the development server** (in a separate terminal)
    ```bash
@@ -78,25 +79,33 @@ Built with React 19, TypeScript and MUI. The interface is in French.
 
 5. **Open your browser**
    - Frontend: http://localhost:5173
-   - API: http://localhost:5173/api/products (Vite forwards `/api` to json-server on port 3001)
+   - API: http://localhost:5173/api/products (Vite forwards `/api` to the API server on port 3001; sign in first, every route needs a token)
 
 ### Demo accounts
-
-Sign-in is a client-side demo, not real authentication:
 
 | Role  | Email               | Password |
 |-------|---------------------|----------|
 | Admin | admin@inventory.com | admin123 |
 | User  | user@inventory.com  | user123  |
 
-These accounts are part of the JavaScript bundle and the session lives in
-`localStorage`, so anyone can read them or make themselves admin. Accounts made
-with "Créer un compte" (sign up) are kept in memory only: they are gone after a page reload.
+The passwords are public on purpose (the login page shows them), but the server
+checks them: `db.json` stores only scrypt hashes, and the API gives a signed token
+valid for 7 days. Accounts made with "Créer un compte" are stored by the API
+(in Redis on Vercel) and always get the user role.
+
+What each role can do, enforced by the API:
+
+| | Admin | User |
+|---|---|---|
+| Read products, suppliers, categories, movements | yes | yes |
+| Read orders | all | their own |
+| Place an order | yes | yes, as themselves, status "En attente" |
+| Change products, suppliers, movements, order status | yes | no (403) |
 
 ## Available Scripts
 
 - `npm run dev` - Start development server
-- `npm run server` - Start JSON Server (mock API)
+- `npm run server` - Start the local API (port 3001, data in memory)
 - `npm run build` - Build for production
 - `npm run preview` - Preview production build
 - `npm run lint` - Run ESLint
@@ -109,6 +118,8 @@ See `.env.example`. None are needed for local development.
 
 | Variable | Where | Purpose |
 |----------|-------|---------|
+| `AUTH_SECRET` | Vercel Functions | **Required on Vercel.** Random string of at least 32 characters that signs the sign-in tokens. Without it the API answers `503`. Locally, a development key is used. |
+| `SITE_URL` | Build | Optional. Address used in the link-preview tags, `robots.txt` and `sitemap.xml`. On Vercel the production address is used by default. |
 | `VITE_API_BASE_URL` | Build (frontend) | Optional. API base URL; defaults to `/api` (same origin). |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel Functions | Upstash Redis REST credentials. Set automatically when Upstash for Redis is connected to the Vercel project. `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` also work. |
 
@@ -122,19 +133,22 @@ deep links such as `/app/products` work on refresh.
 Vercel has no persistent disk, so the data lives in **Upstash Redis**:
 
 1. `npx vercel login`, then `npx vercel` in the project folder to link it and make a preview deployment.
-2. In the Vercel dashboard, open the project → **Storage** → **Upstash for Redis** (Marketplace),
+2. Add the token key for Production and Preview: `npx vercel env add AUTH_SECRET`, with a value from
+   `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+3. In the Vercel dashboard, open the project → **Storage** → **Upstash for Redis** (Marketplace),
    create a database and connect it to the project (Production and Preview).
    This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
-3. Redeploy (`npx vercel`, then `npx vercel --prod` when it looks right).
+4. Redeploy (`npx vercel`, then `npx vercel --prod` when it looks right).
 
 On first use, each collection is copied from `db.json` into Redis (keys `inv:products`,
-`inv:suppliers`, ...). After that, Redis is the source of truth; to start over, delete
+`inv:suppliers`, `inv:users`, ...). After that, Redis is the source of truth; to start over, delete
 those keys in the Upstash console. Without Redis, the API still serves `db.json`
 but answers changes with `503`.
 
-**Security note:** the API has no authentication. Anyone who knows the URL can read
-and change the data. Don't store real or personal data in this deployment without
-adding server-side authentication first.
+**Security note:** every API route needs a signed token, and changes other than
+placing an order need the admin role. Anyone can still create a user account and
+the demo passwords are public, so treat a public deployment as a demo: don't
+store real customer data in it.
 
 ## Project Structure
 
@@ -156,8 +170,13 @@ src/
 
 ## API Endpoints
 
-The app calls these under `/api` (json-server locally through the Vite proxy,
-Vercel Functions in production):
+The app calls these under `/api` (the local API server through the Vite proxy,
+Vercel Functions in production). Every route except sign-in needs
+`Authorization: Bearer <token>`.
+
+- `POST /auth/login` - Sign in with `{ email, password }`; returns `{ user, token }`
+- `POST /auth/signup` - Create a user account with `{ username, email, password }`
+- `GET /auth/me` - The signed-in user
 
 - `GET /products` - Get all products
 - `POST /products` - Create a new product
@@ -167,11 +186,11 @@ Vercel Functions in production):
 - `GET /suppliers` - Get all suppliers
 - `POST /suppliers` - Create a new supplier
 - `PUT /suppliers/:id` - Update a supplier
-- `PATCH /suppliers/:id` - Update some fields (used for `productsCount`)
+- `PATCH /suppliers/:id` - Update some fields
 - `DELETE /suppliers/:id` - Delete a supplier
 
 - `GET /categories` - Get all categories
-- `GET/POST /orders`, `PUT/DELETE /orders/:id` - Orders
+- `GET/POST /orders`, `PATCH/PUT/DELETE /orders/:id` - Orders
 - `GET/POST /inventoryMovements` - Stock movements
 
 Deleting a record sets the matching `<name>Id` field (for example `supplierId`)

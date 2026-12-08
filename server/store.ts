@@ -32,6 +32,27 @@ export interface KeyValueClient {
 
 export class ConflictError extends Error {}
 
+/** Keeps the keys in memory: for tests and the local API server (data is reset on restart). */
+export class MemoryClient implements KeyValueClient {
+  readonly data = new Map<string, string>();
+
+  async get(key: string) {
+    return this.data.get(key) ?? null;
+  }
+
+  async setIfAbsent(key: string, value: string) {
+    if (this.data.has(key)) return false;
+    this.data.set(key, value);
+    return true;
+  }
+
+  async compareAndSet(key: string, expected: string, next: string) {
+    if (this.data.get(key) !== expected) return false;
+    this.data.set(key, next);
+    return true;
+  }
+}
+
 const MAX_ATTEMPTS = 5;
 
 /** Keeps each collection as a JSON string under `inv:<collection>`, seeded from db.json on first use. */

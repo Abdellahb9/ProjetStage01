@@ -1,19 +1,29 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { API_BASE_URL } from '../config';
 import type { Id, ProductData, SupplierData, OrderData, InventoryMovement, Category } from '../utils/api';
+import { SESSION_EXPIRED_EVENT, TOKEN_KEY } from '../utils/auth';
+
+const fetchWithToken = fetchBaseQuery({
+  baseUrl: API_BASE_URL,
+  prepareHeaders: (headers) => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token) {
+      headers.set('authorization', `Bearer ${token}`);
+    }
+    return headers;
+  },
+});
+
+/** Every request carries the sign-in token; a 401 means it expired, so the app signs out. */
+const baseQuery: typeof fetchWithToken = async (args, queryApi, extraOptions) => {
+  const result = await fetchWithToken(args, queryApi, extraOptions);
+  if (result.error?.status === 401) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  return result;
+};
 
 export const api = createApi({
   reducerPath: 'api',
-  baseQuery: fetchBaseQuery({
-    baseUrl: API_BASE_URL,
-    prepareHeaders: (headers) => {
-      const token = localStorage.getItem('authToken');
-      if (token) {
-        headers.set('authorization', `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
+  baseQuery,
   tagTypes: ['Product', 'Supplier', 'Category', 'Order', 'Movement'],
   endpoints: (builder) => ({
     // Products

@@ -1,27 +1,10 @@
+import { createToken } from '../auth.js';
 import { handleApiRequest } from '../rest.js';
-import { KeyValueStore, ReadOnlySeedStore, loadSeed } from '../store.js';
-import type { CollectionStore, Item, KeyValueClient } from '../store.js';
+import { KeyValueStore, MemoryClient, ReadOnlySeedStore, loadSeed } from '../store.js';
+import type { CollectionStore, Item } from '../store.js';
 
-/** In-memory stand-in for Redis with the same get / set-if-absent / compare-and-set behavior. */
-class MemoryClient implements KeyValueClient {
-  readonly data = new Map<string, string>();
-
-  async get(key: string) {
-    return this.data.get(key) ?? null;
-  }
-
-  async setIfAbsent(key: string, value: string) {
-    if (this.data.has(key)) return false;
-    this.data.set(key, value);
-    return true;
-  }
-
-  async compareAndSet(key: string, expected: string, next: string) {
-    if (this.data.get(key) !== expected) return false;
-    this.data.set(key, next);
-    return true;
-  }
-}
+const SECRET = 'a-test-secret-that-is-long-enough-for-hmac';
+const ADMIN = createToken({ id: '1', role: 'admin' }, SECRET);
 
 const seed = (): Record<string, Item[]> => ({
   products: [
@@ -37,13 +20,16 @@ const seed = (): Record<string, Item[]> => ({
   categories: [],
 });
 
-function call(store: CollectionStore, method: string, path: string, body?: unknown) {
-  const init: RequestInit = { method };
+/** Calls the API as the admin, unless another token (or none) is given. */
+function call(store: CollectionStore, method: string, path: string, body?: unknown, token: string | null = ADMIN) {
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const init: RequestInit = { method, headers };
   if (body !== undefined) {
-    init.headers = { 'Content-Type': 'application/json' };
+    headers['Content-Type'] = 'application/json';
     init.body = typeof body === 'string' ? body : JSON.stringify(body);
   }
-  return handleApiRequest(new Request(`http://localhost${path}`, init), store);
+  return handleApiRequest(new Request(`http://localhost${path}`, init), store, SECRET);
 }
 
 async function list(store: CollectionStore, collection: string): Promise<Item[]> {

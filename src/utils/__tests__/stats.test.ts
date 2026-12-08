@@ -79,8 +79,8 @@ describe('topProductsByValue', () => {
 });
 
 describe('orders', () => {
-  const admin: User = { id: 1, username: 'admin', email: 'a@x.fr', role: 'admin', createdAt: '' };
-  const user: User = { id: 2, username: 'user', email: 'u@x.fr', role: 'user', createdAt: '' };
+  const admin: User = { id: '1', username: 'admin', email: 'a@x.fr', role: 'admin', createdAt: '' };
+  const user: User = { id: '2', username: 'user', email: 'u@x.fr', role: 'user', createdAt: '' };
   const orders = [
     order('1', 'En attente', '2025-11-03T10:00:00Z', 100, 2, 3),
     order('2', 'Livré', '2025-10-12T10:00:00Z', 50, 1, 5),

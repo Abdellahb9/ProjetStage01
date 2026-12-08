@@ -8,6 +8,8 @@ export interface AuthContextType {
   signup: (credentials: SignupCredentials) => Promise<void>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
+  /** Why the previous session could not be restored (server unreachable, session expired), for the login page. */
+  sessionError: string | null;
 }
 
 // Kept separate from the AuthProvider component so React Fast Refresh works.

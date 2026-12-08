@@ -459,5 +459,23 @@
       "name": "Impression",
       "description": "Toners et consommables d’impression"
     }
+  ],
+  "users": [
+    {
+      "id": "1",
+      "username": "admin",
+      "email": "admin@inventory.com",
+      "role": "admin",
+      "createdAt": "2025-09-01T08:00:00.000Z",
+      "passwordHash": "scrypt$L64uHfsZ9R3IBwpfNuhMlg$ROHjngwP714Gyf7GAEfFhH2DGATIVgv8ItuzdgmfBGLkAaXGOitU4Ap03Nq7eEOa1MJIAkFr8XOYm4VElTY68A"
+    },
+    {
+      "id": "2",
+      "username": "user",
+      "email": "user@inventory.com",
+      "role": "user",
+      "createdAt": "2025-09-01T08:00:00.000Z",
+      "passwordHash": "scrypt$zf_cvDefMGT6vH_3zVEZFA$quYPn4j185aO73KIwT4BD-fdT8LEtN3HCy-oqsYoLZR22QgZcFjhIvkY1B16VgynobjiaEVs340vDOHwEkBTqA"
+    }
   ]
 }

@@ -4,13 +4,12 @@ import type { Plugin, ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // Local development only: the app calls /api (see src/config.ts). Here /api is
-// forwarded to json-server (`npm run server`, port 3001); on Vercel the
-// functions in api/ answer instead.
+// forwarded to the local API (`npm run server`, port 3001), which runs the same
+// handler as the functions in api/ that answer on Vercel.
 const apiProxy: Record<string, ProxyOptions> = {
   '/api': {
     target: 'http://localhost:3001',
     changeOrigin: true,
-    rewrite: (path) => path.replace(/^\/api/, ''),
   },
 }
 

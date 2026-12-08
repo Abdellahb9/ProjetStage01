@@ -9,10 +9,11 @@ import NotFound from '../NotFound';
 function renderNotFound(path: string, isAuthenticated: boolean, inApp = false) {
   const auth: AuthContextType = {
     user: isAuthenticated
-      ? { id: 1, username: 'admin', email: 'admin@inventory.com', role: 'admin', createdAt: '2025-01-01' }
+      ? { id: '1', username: 'admin', email: 'admin@inventory.com', role: 'admin', createdAt: '2025-01-01' }
       : null,
     loading: false,
     isAuthenticated,
+    sessionError: null,
     login: async () => undefined,
     signup: async () => undefined,
     logout: async () => undefined,

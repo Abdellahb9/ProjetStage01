@@ -1,6 +1,7 @@
-import { Suspense, useId, useState } from 'react';
+import { Suspense, useEffect, useId, useState } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
 import {
   AppBar,
   Avatar,
@@ -30,6 +31,7 @@ import PeopleOutline from '@mui/icons-material/PeopleOutline';
 import SwapVertOutlined from '@mui/icons-material/SwapVertOutlined';
 import { useAuth } from './contexts/useAuth';
 import { Brand, ColorModeToggle, LoadingState } from './components/ui';
+import { api } from './store/api';
 
 const DRAWER_WIDTH = 248;
 
@@ -61,6 +63,11 @@ export default function Layout() {
   const menuId = useId();
   const menuOpen = Boolean(menuAnchor);
   const items = NAV_ITEMS.filter((item) => !item.adminOnly || user?.role === 'admin');
+  const dispatch = useDispatch();
+
+  // Leaving the app (sign-out, expired session) forgets the loaded data: a user
+  // only gets their own orders, so the next account must not see this one's.
+  useEffect(() => () => void dispatch(api.util.resetApiState()), [dispatch]);
 
   const handleLogout = async () => {
     setMenuAnchor(null);

@@ -44,7 +44,8 @@ export interface OrderData {
   status: 'En préparation' | 'Livré' | 'En attente' | 'Annulé';
   totalAmount: number;
   expectedDate: string;
-  createdBy: number;
+  /** Id of the user who placed the order; set by the server. */
+  createdBy: Id;
   createdAt: string;
   items: OrderItem[];
   // Customer details, filled in by the "new order" form (absent on older orders)
