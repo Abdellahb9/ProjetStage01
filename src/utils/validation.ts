@@ -69,6 +69,56 @@ export function validateSupplierForm(values: SupplierFormValues): FormErrors<Sup
   return errors;
 }
 
+export interface OrderItemValues {
+  productId: string;
+  quantity: string;
+}
+
+/** The "new order" form, as typed. */
+export interface OrderFormValues {
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  supplierId: string;
+  /** YYYY-MM-DD, from <input type="date">. */
+  expectedDate: string;
+  items: OrderItemValues[];
+}
+
+export type OrderFormErrors = FormErrors<Omit<OrderFormValues, 'items'>> & {
+  /** Set when no line has a product. */
+  items?: string;
+  /** Quantity errors by line index. */
+  itemQuantity?: Record<number, string>;
+};
+
+/**
+ * Same rules as before the redesign (customer details, supplier, date and at
+ * least one product; lines without a product are ignored), plus a whole
+ * quantity of at least 1 on each line and no delivery date in the past.
+ * `today` is YYYY-MM-DD.
+ */
+export function validateOrderForm(values: OrderFormValues, today: string): OrderFormErrors {
+  const errors: OrderFormErrors = {};
+  if (isBlank(values.customerName)) errors.customerName = 'Indiquez le nom complet du client.';
+  if (isBlank(values.customerPhone)) errors.customerPhone = 'Indiquez un numéro de téléphone.';
+  if (isBlank(values.customerAddress)) errors.customerAddress = 'Indiquez l’adresse de livraison.';
+  if (isBlank(values.supplierId)) errors.supplierId = 'Choisissez un fournisseur.';
+  if (isBlank(values.expectedDate)) errors.expectedDate = 'Choisissez une date de livraison.';
+  else if (values.expectedDate < today) errors.expectedDate = 'Choisissez une date à partir d’aujourd’hui.';
+
+  const itemQuantity: Record<number, string> = {};
+  values.items.forEach((item, index) => {
+    const quantity = toNumber(item.quantity);
+    if (!isBlank(item.productId) && !(Number.isInteger(quantity) && quantity >= 1)) {
+      itemQuantity[index] = 'Au moins 1, nombre entier.';
+    }
+  });
+  if (Object.keys(itemQuantity).length) errors.itemQuantity = itemQuantity;
+  if (!values.items.some((item) => !isBlank(item.productId))) errors.items = 'Choisissez au moins un produit.';
+  return errors;
+}
+
 /** Reads a number typed in a form, accepting a decimal comma ("12,5"). */
 export function parseFormNumber(value: string, fallback = 0): number {
   const number = toNumber(value);

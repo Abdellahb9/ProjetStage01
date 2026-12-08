@@ -1,519 +1,463 @@
-import { useMemo, useState } from 'react';
+import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
+  Alert,
   Box,
-  Typography,
-  Paper,
-  Chip,
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-  TableContainer,
-  Stack,
   Button,
   Divider,
+  Drawer,
   IconButton,
-  Tooltip,
-  Skeleton,
+  InputAdornment,
+  Link,
+  MenuItem,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableFooter,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
 } from '@mui/material';
-import { Download as DownloadIcon, Refresh as RefreshIcon, Visibility as VisibilityIcon } from '@mui/icons-material';
-import dayjs from 'dayjs';
-import { useGetOrdersQuery, useGetSuppliersQuery, useUpdateOrderMutation, useCreateOrderMutation, useGetProductsQuery } from '../store/api';
+import Add from '@mui/icons-material/Add';
+import Close from '@mui/icons-material/Close';
+import Download from '@mui/icons-material/Download';
+import Search from '@mui/icons-material/Search';
 import { useAuth } from '../contexts/useAuth';
-import { MenuItem, Select, FormControl, InputLabel, Snackbar, Alert, Dialog, DialogTitle, DialogContent, DialogActions, TextField } from '@mui/material';
-import { calculateOrderTotal, populateOrderItemFromProduct, sameId, transformOrderData } from '../utils/api';
-import type { Id } from '../utils/api';
+import {
+  useCreateOrderMutation,
+  useGetOrdersQuery,
+  useGetProductsQuery,
+  useGetSuppliersQuery,
+  useUpdateOrderMutation,
+} from '../store/api';
+import { calculateOrderTotal, sameId, transformOrderData } from '../utils/api';
+import type { OrderData } from '../utils/api';
+import { downloadCsv, ordersToCsv } from '../utils/csv';
+import { formatCurrency, formatDate, formatNumber, toIsoDate } from '../utils/format';
+import { matchesQuery } from '../utils/search';
+import { visibleOrders } from '../utils/stats';
+import { useClearSearchParams, useSearchParam } from '../utils/useSearchParam';
+import {
+  EmptyState,
+  LoadingState,
+  ORDER_STATUSES,
+  PageHeader,
+  StatusChip,
+  statusLabel,
+  useNotify,
+} from '../components/ui';
+import type { OrderStatus } from '../components/ui';
+import OrderFormDialog from '../components/OrderFormDialog';
+import type { OrderDraft } from '../components/OrderFormDialog';
+import { fontMono } from '../theme';
 
-const statusColors: Record<string, 'default' | 'success' | 'warning' | 'error' | 'info'> = {
-  'Livré': 'success',
-  'En préparation': 'warning',
-  'En attente': 'info',
-  'Annulé': 'error',
-};
+const ALL_STATUSES = 'tous';
+const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n > 1 ? many : one}`;
+const itemCount = (order: OrderData) => order.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+
+/** One label/value line of the order sheet. */
+function Detail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: '9rem minmax(0, 1fr)', gap: 2, py: 0.75 }}>
+      <Typography component="dt" variant="body2" color="text.secondary">
+        {label}
+      </Typography>
+      <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>
+        {children}
+      </Typography>
+    </Box>
+  );
+}
+
+interface OrderSheetProps {
+  order: OrderData;
+  supplierName: string;
+  canEditStatus: boolean;
+  statusSaving: boolean;
+  onStatusChange: (status: OrderStatus) => void;
+  onClose: () => void;
+  titleId: string;
+}
+
+/** An order's details and lines in a side panel; admins change its status here. */
+function OrderSheet({ order, supplierName, canEditStatus, statusSaving, onStatusChange, onClose, titleId }: OrderSheetProps) {
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 3, pb: 2 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography id={titleId} variant="h5" component="h2" sx={{ fontFamily: fontMono, fontWeight: 500, overflowWrap: 'anywhere' }}>
+            {order.orderNumber}
+          </Typography>
+          <StatusChip status={order.status} sx={{ mt: 1 }} />
+        </Box>
+        <IconButton aria-label="Fermer le détail" onClick={onClose} edge="end">
+          <Close />
+        </IconButton>
+      </Box>
+
+      <Divider />
+
+      <Box component="dl" sx={{ m: 0, px: 3, py: 2 }}>
+        <Detail label="Passée le">{formatDate(order.createdAt)}</Detail>
+        <Detail label="Livraison prévue">{formatDate(order.expectedDate)}</Detail>
+        <Detail label="Fournisseur">{supplierName}</Detail>
+        {order.customerName && <Detail label="Client">{order.customerName}</Detail>}
+        {order.customerPhone && (
+          <Detail label="Téléphone">
+            <Link href={`tel:${order.customerPhone.replace(/\s+/g, '')}`}>{order.customerPhone}</Link>
+          </Detail>
+        )}
+        {order.customerAddress && <Detail label="Adresse">{order.customerAddress}</Detail>}
+      </Box>
+
+      <Divider />
+
+      <Box sx={{ pt: 2 }}>
+        <Typography variant="subtitle1" component="h3" sx={{ px: 3, mb: 1 }}>
+          Articles
+        </Typography>
+        <Table size="small" aria-label={`Articles de la commande ${order.orderNumber}`}>
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ pl: 3 }}>Produit</TableCell>
+              <TableCell align="right">Qté</TableCell>
+              <TableCell align="right" sx={{ pr: 3 }}>
+                Sous-total
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {order.items.map((item, index) => (
+              <TableRow key={`${item.productId}-${index}`}>
+                <TableCell sx={{ pl: 3 }}>
+                  {item.name}
+                  <Typography variant="body2" color="text.secondary">
+                    {formatCurrency(item.unitPrice)} l’unité
+                  </Typography>
+                </TableCell>
+                <TableCell align="right">{formatNumber(item.quantity)}</TableCell>
+                <TableCell align="right" sx={{ pr: 3, whiteSpace: 'nowrap' }}>
+                  {formatCurrency((Number(item.quantity) || 0) * (Number(item.unitPrice) || 0))}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+          <TableFooter>
+            <TableRow>
+              <TableCell sx={{ pl: 3, color: 'text.primary', fontWeight: 600, fontSize: '0.9375rem', borderBottom: 0 }} colSpan={2}>
+                Total
+              </TableCell>
+              <TableCell
+                align="right"
+                sx={{ pr: 3, color: 'text.primary', fontWeight: 600, fontSize: '0.9375rem', whiteSpace: 'nowrap', borderBottom: 0 }}
+              >
+                {formatCurrency(order.totalAmount)}
+              </TableCell>
+            </TableRow>
+          </TableFooter>
+        </Table>
+      </Box>
+
+      {canEditStatus && (
+        <Box sx={{ mt: 'auto', p: 3, borderTop: 1, borderColor: 'divider' }}>
+          <TextField
+            select
+            fullWidth
+            label="Statut"
+            value={order.status}
+            disabled={statusSaving}
+            onChange={(e) => onStatusChange(e.target.value as OrderStatus)}
+          >
+            {ORDER_STATUSES.map((status) => (
+              <MenuItem key={status} value={status}>
+                {statusLabel(status)}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Box>
+      )}
+    </Box>
+  );
+}
 
 export default function Orders() {
-  const { data: orders = [], isLoading, refetch } = useGetOrdersQuery();
-  const { data: suppliers = [] } = useGetSuppliersQuery();
-  const { data: products = [] } = useGetProductsQuery();
   const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const notify = useNotify();
+  const sheetTitleId = useId();
+
+  // Orders change as users place them: refresh when the page opens if the copy is over 30 s old.
+  const orders = useGetOrdersQuery(undefined, { refetchOnMountOrArgChange: 30 });
+  const products = useGetProductsQuery();
+  const suppliers = useGetSuppliersQuery();
+  const [createOrder] = useCreateOrderMutation();
   const [updateOrder, { isLoading: isUpdating }] = useUpdateOrderMutation();
-  const [createOrder, { isLoading: isCreating }] = useCreateOrderMutation();
-  const [selectedOrderId, setSelectedOrderId] = useState<Id | null>(null);
-  const [statusSaving, setStatusSaving] = useState(false);
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' | 'info' }>(
-    { open: false, message: '', severity: 'success' }
+
+  const [query, setQuery] = useSearchParam('q');
+  const [statusParam, setStatus] = useSearchParam('statut', ALL_STATUSES);
+  const clearFilters = useClearSearchParams(['q', 'statut']);
+  const [selectedId, setSelectedId] = useSearchParam('commande');
+  const [form, setForm] = useState({ open: false, key: 0 });
+  // Keeps the sheet's content on screen while it slides out.
+  const [shown, setShown] = useState<OrderData | null>(null);
+
+  const productList = products.data ?? [];
+  const supplierList = suppliers.data ?? [];
+  const supplierName = (order: OrderData) => supplierList.find((s) => sameId(s.id, order.supplierId))?.name ?? '—';
+
+  // Non-admins only ever see their own orders: the list, the counts, the export and the sheet.
+  const myOrders = visibleOrders(orders.data ?? [], user)
+    .map((order) => transformOrderData(order, productList))
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const selected = selectedId ? myOrders.find((o) => sameId(o.id, selectedId)) : undefined;
+  if (selected && JSON.stringify(selected) !== JSON.stringify(shown)) {
+    setShown(selected);
+  }
+
+  if (orders.isLoading || products.isLoading || suppliers.isLoading) {
+    return <LoadingState label="Chargement des commandes…" />;
+  }
+
+  const status = (ORDER_STATUSES as string[]).includes(statusParam) ? statusParam : ALL_STATUSES;
+  const filtersActive = query.trim() !== '' || status !== ALL_STATUSES;
+  const listed = myOrders.filter(
+    (o) =>
+      (status === ALL_STATUSES || o.status === status) &&
+      matchesQuery(query, o.orderNumber, o.customerName, supplierName(o), ...o.items.map((i) => i.name)),
   );
-  const [openCreate, setOpenCreate] = useState(false);
-  const [newOrder, setNewOrder] = useState<{
-    supplierId: number | string | '';
-    expectedDate: string;
-    customerName: string;
-    customerPhone: string;
-    customerAddress: string;
-    items: { productId: Id | ''; name: string; unitPrice: number; quantity: number }[];
-  }>({ supplierId: '', expectedDate: '', customerName: '', customerPhone: '', customerAddress: '', items: [{ productId: '', name: '', unitPrice: 0, quantity: 1 }] });
 
-  const canAdminEdit = user?.role === 'admin';
-  // Transform orders to fix missing fields and recalculate totals
-  const transformedOrders = useMemo(() => {
-    return orders.map(order => transformOrderData(order, products));
-  }, [orders, products]);
-  const displayedOrders = useMemo(() => (canAdminEdit ? transformedOrders : transformedOrders.filter(o => o.createdBy === user?.id)), [transformedOrders, canAdminEdit, user]);
-  const selectedOrder = useMemo(() => displayedOrders.find(order => order.id === selectedOrderId) ?? null, [displayedOrders, selectedOrderId]);
+  const openForm = () => setForm((prev) => ({ open: true, key: prev.key + 1 }));
 
-  const getSupplierName = (supplierId: Id) => suppliers.find(s => sameId(s.id, supplierId))?.name ?? '—';
+  const handleExport = () => {
+    downloadCsv(`commandes-${toIsoDate(new Date())}.csv`, ordersToCsv(listed, supplierName));
+    notify(`${plural(listed.length, 'commande exportée', 'commandes exportées')}.`, 'success');
+  };
 
-  const handleStatusChange = async (newStatus: 'En préparation' | 'Livré' | 'En attente' | 'Annulé') => {
-    if (!selectedOrder) return;
+  const handleCreate = async (draft: OrderDraft) => {
+    if (!user) return;
+    const created = await createOrder({
+      ...draft,
+      orderNumber: `ORD-${Date.now()}`,
+      status: 'En attente',
+      createdBy: user.id,
+      createdAt: new Date().toISOString(),
+    }).unwrap();
+    setForm((prev) => ({ ...prev, open: false }));
+    notify(`Commande ${created.orderNumber} envoyée.`, 'success');
+  };
+
+  const handleStatusChange = async (order: OrderData, next: OrderStatus) => {
     try {
-      setStatusSaving(true);
-      // Recalculate totalAmount if order items might have changed
-      const recalculatedTotal = calculateOrderTotal(selectedOrder.items || []);
-      await updateOrder({ 
-        id: selectedOrder.id, 
-        order: { 
-          status: newStatus,
-          totalAmount: recalculatedTotal > 0 ? recalculatedTotal : selectedOrder.totalAmount
-        } 
+      // Same as before the redesign: store the total recomputed from the lines when there is one.
+      const recalculated = calculateOrderTotal(order.items);
+      await updateOrder({
+        id: order.id,
+        order: { status: next, totalAmount: recalculated > 0 ? recalculated : order.totalAmount },
       }).unwrap();
-      setSnackbar({ open: true, message: 'Statut de la commande mis à jour.', severity: 'success' });
-      await refetch();
+      notify(`${order.orderNumber} : ${statusLabel(next).toLowerCase()}.`, 'success');
     } catch {
-      setSnackbar({ open: true, message: "Échec de la mise à jour du statut.", severity: 'error' });
-    } finally {
-      setStatusSaving(false);
-    }
-  };
-
-  const openCreateDialog = () => {
-    setNewOrder({ supplierId: '', expectedDate: dayjs().add(7, 'day').format('YYYY-MM-DD'), customerName: '', customerPhone: '', customerAddress: '', items: [{ productId: '', name: '', unitPrice: 0, quantity: 1 }] });
-    setOpenCreate(true);
-  };
-
-  // Used by both the product <Select> and the quantity <TextField>.
-  const handleItemChange = (index: number, field: 'productId' | 'quantity') => (e: { target: { value: unknown } }) => {
-    const raw = e.target.value;
-    const items = [...newOrder.items];
-    if (field === 'productId') {
-      const value: Id | '' = typeof raw === 'string' || typeof raw === 'number' ? raw : '';
-      // Don't validate if empty selection
-      if (!value || value === '') {
-        items[index] = { productId: '', name: '', unitPrice: 0, quantity: items[index].quantity };
-        setNewOrder({ ...newOrder, items });
-        return;
-      }
-      // Ids may be strings ("1", "3f2a") or numbers; don't force them to numbers.
-      const product = products.find(p => sameId(p.id, value));
-      if (!product) {
-        // Still update the state but show warning
-        console.warn('Product not found:', value, 'Available products:', products.map(p => ({ id: p.id, name: p.name })));
-        items[index] = { productId: '', name: '', unitPrice: 0, quantity: items[index].quantity };
-        setNewOrder({ ...newOrder, items });
-        return;
-      }
-      const populatedItem = populateOrderItemFromProduct(
-        { productId: product.id, name: '', unitPrice: 0, quantity: items[index].quantity },
-        product
-      );
-      items[index] = populatedItem;
-    } else {
-      const numValue = Number(raw);
-      items[index] = { ...items[index], quantity: Number.isNaN(numValue) ? 1 : Math.max(1, numValue) };
-    }
-    setNewOrder({ ...newOrder, items });
-  };
-
-  const addOrderItem = () => {
-    setNewOrder({ ...newOrder, items: [...newOrder.items, { productId: '', name: '', unitPrice: 0, quantity: 1 }] });
-  };
-
-  const removeOrderItem = (index: number) => {
-    const items = newOrder.items.filter((_, i) => i !== index);
-    setNewOrder({ ...newOrder, items: items.length ? items : [{ productId: '', name: '', unitPrice: 0, quantity: 1 }] });
-  };
-
-  const computeTotal = () => newOrder.items
-    .filter(i => i.productId !== '' && i.quantity > 0)
-    .reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
-
-  const submitCreateOrder = async () => {
-    try {
-      // Validate supplierId
-      if (!newOrder.supplierId || newOrder.supplierId === '') {
-        setSnackbar({ open: true, message: 'Veuillez sélectionner un fournisseur.', severity: 'error' });
-        return;
-      }
-      if (!newOrder.expectedDate) {
-        setSnackbar({ open: true, message: 'Veuillez sélectionner une date.', severity: 'error' });
-        return;
-      }
-      if (!newOrder.customerName.trim()) {
-        setSnackbar({ open: true, message: 'Veuillez entrer votre nom complet.', severity: 'error' });
-        return;
-      }
-      if (!newOrder.customerPhone.trim()) {
-        setSnackbar({ open: true, message: 'Veuillez entrer votre numéro de téléphone.', severity: 'error' });
-        return;
-      }
-      if (!newOrder.customerAddress.trim()) {
-        setSnackbar({ open: true, message: 'Veuillez entrer votre adresse.', severity: 'error' });
-        return;
-      }
-      // Validate and filter items - ensure no null productIds
-      const validItems = newOrder.items
-        .filter(i => i.productId !== '' && i.productId !== null && i.quantity > 0)
-        .map(i => {
-          const product = products.find(p => sameId(p.id, i.productId));
-          if (!product) {
-            throw new Error(`Product with id ${i.productId} not found`);
-          }
-          // Ensure name and unitPrice are populated from product
-          const populatedItem = populateOrderItemFromProduct(
-            { productId: product.id, name: i.name, unitPrice: i.unitPrice, quantity: i.quantity },
-            product
-          );
-          return populatedItem;
-        });
-      
-      if (validItems.length === 0) {
-        setSnackbar({ open: true, message: 'Ajoutez au moins un article valide.', severity: 'error' });
-        return;
-      }
-      
-      // Calculate totalAmount
-      const totalAmount = calculateOrderTotal(validItems);
-      
-      const payload = {
-        orderNumber: `ORD-${Date.now()}`,
-        supplierId: typeof newOrder.supplierId === 'string' ? newOrder.supplierId : Number(newOrder.supplierId),
-        status: 'En attente' as const,
-        totalAmount,
-        expectedDate: newOrder.expectedDate,
-        customerName: newOrder.customerName,
-        customerPhone: newOrder.customerPhone,
-        customerAddress: newOrder.customerAddress,
-        createdBy: user!.id,
-        createdAt: dayjs().toISOString(),
-        items: validItems,
-      };
-      await createOrder(payload).unwrap();
-      setOpenCreate(false);
-      setSnackbar({ open: true, message: 'Commande créée.', severity: 'success' });
-      await refetch();
-    } catch (e: unknown) {
-      setSnackbar({ open: true, message: `Échec de la création de la commande: ${e instanceof Error ? e.message : 'Erreur inconnue'}`, severity: 'error' });
+      notify('Le statut n’a pas pu être modifié. Réessayez.', 'error');
     }
   };
 
   return (
-    <Box display="grid" gridTemplateColumns={{ xs: '1fr', xl: '1.8fr 1fr' }} gap={4}>
-      <Box display="flex" flexDirection="column" gap={3}>
-        <Paper elevation={0} sx={{ p: 3, borderRadius: 4, boxShadow: 'soft', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Box>
-            <Typography variant="overline" color="primary.main" fontWeight={700} letterSpacing={1.5}>
-              Approvisionnement
-            </Typography>
-            <Typography variant="h4" fontWeight={700}>
-              Bons de commande
-            </Typography>
-            <Typography variant="body2" color="text.secondary" mt={1}>
-              Suivez l'état des commandes fournisseurs et anticipez vos réceptions.
-            </Typography>
-          </Box>
-          <Stack direction="row" spacing={1.5}>
-            <Button startIcon={<RefreshIcon />} variant="outlined" onClick={() => refetch()}>
-              Rafraîchir
+    <>
+      <PageHeader
+        title="Commandes"
+        description={isAdmin ? 'Toutes les commandes, leur montant et leur avancement.' : 'Vos commandes et leur avancement.'}
+        actions={
+          <>
+            <Button variant="outlined" startIcon={<Download />} onClick={handleExport} disabled={listed.length === 0}>
+              Exporter en CSV
             </Button>
-            {!canAdminEdit && (
-              <Button variant="contained" onClick={openCreateDialog} disabled={isCreating}>
+            {!isAdmin && (
+              <Button variant="contained" startIcon={<Add />} onClick={openForm}>
                 Passer une commande
               </Button>
             )}
-            <Button startIcon={<DownloadIcon />} variant="contained">
-              Exporter
-            </Button>
-          </Stack>
-        </Paper>
+          </>
+        }
+      />
 
-        <Paper elevation={0} sx={{ borderRadius: 4, boxShadow: 'large' }}>
-          {isLoading ? (
-            <Box p={4} display="flex" flexDirection="column" gap={2}>
-              <Skeleton variant="rectangular" height={48} />
-              <Skeleton variant="rectangular" height={48} />
-              <Skeleton variant="rectangular" height={48} />
-            </Box>
-          ) : (
-            <TableContainer sx={{ maxHeight: 520 }}>
-              <Table stickyHeader>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Commande</TableCell>
-                    <TableCell>Fournisseur</TableCell>
-                    <TableCell align="center">Articles</TableCell>
-                    <TableCell align="right">Montant</TableCell>
-                    <TableCell>Date prévue</TableCell>
-                    <TableCell align="center">Statut</TableCell>
-                    <TableCell align="center">Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {orders.map((order) => (
-                    <TableRow
-                      key={order.id}
-                      hover
-                      selected={order.id === selectedOrderId}
-                      onClick={() => setSelectedOrderId(order.id)}
-                      sx={{ cursor: 'pointer' }}
-                    >
-                      <TableCell>
-                        <Typography fontWeight={600}>{order.orderNumber}</Typography>
-                      </TableCell>
-                      <TableCell>{getSupplierName(order.supplierId)}</TableCell>
-                      <TableCell align="center">{order.items?.length ?? 0}</TableCell>
-                      <TableCell align="right">€{Number(order.totalAmount ?? 0).toLocaleString()}</TableCell>
-                      <TableCell>{dayjs(order.expectedDate).format('DD MMM YYYY')}</TableCell>
-                      <TableCell align="center">
-                        <Chip
-                          label={order.status}
-                          color={statusColors[order.status] ?? 'default'}
-                          size="small"
-                          sx={{ borderRadius: 2 }}
-                        />
-                      </TableCell>
-                      <TableCell align="center">
-                        <Tooltip title="Voir le détail">
-                          <IconButton size="small">
-                            <VisibilityIcon />
-                          </IconButton>
-                        </Tooltip>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-        </Paper>
+      {(orders.isError || products.isError || suppliers.isError) && (
+        <Alert
+          severity="error"
+          sx={{ mb: 3 }}
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => [orders, products, suppliers].forEach((q) => q.isError && q.refetch())}
+            >
+              Réessayer
+            </Button>
+          }
+        >
+          Une partie des données n’a pas pu être chargée.
+        </Alert>
+      )}
+
+      <Box
+        role="search"
+        sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) 14rem' }, gap: 2, mb: 2 }}
+      >
+        <TextField
+          type="search"
+          label="Rechercher"
+          placeholder={isAdmin ? 'N° de commande, client, fournisseur ou produit…' : 'N° de commande, fournisseur ou produit…'}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          slotProps={{
+            htmlInput: { spellCheck: false, autoComplete: 'off' },
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Search fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+        <TextField select label="Statut" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <MenuItem value={ALL_STATUSES}>Tous les statuts</MenuItem>
+          {ORDER_STATUSES.map((s) => (
+            <MenuItem key={s} value={s}>
+              {statusLabel(s)}
+            </MenuItem>
+          ))}
+        </TextField>
       </Box>
 
-      <Paper elevation={0} sx={{ p: 3, borderRadius: 4, boxShadow: 'large', minHeight: 360 }}>
-        {selectedOrder ? (
-          <Stack spacing={3}>
-            <Box>
-              <Typography variant="overline" color="primary.main" fontWeight={700} letterSpacing={2}>
-                Détail
-              </Typography>
-              <Typography variant="h6" fontWeight={700}>
-                {selectedOrder.orderNumber}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Fournisseur : {getSupplierName(selectedOrder.supplierId)}
-              </Typography>
-              {selectedOrder.customerName && (
-                <Box mt={2}>
-                  <Typography variant="body2" fontWeight={600} color="text.primary">
-                    Informations client :
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Nom : {selectedOrder.customerName}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Téléphone : {selectedOrder.customerPhone}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Adresse : {selectedOrder.customerAddress}
-                  </Typography>
-                </Box>
-              )}
-            </Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 36, mb: 1 }}>
+        <Typography role="status" variant="body2" color="text.secondary">
+          {filtersActive
+            ? `${formatNumber(listed.length)} sur ${plural(myOrders.length, 'commande', 'commandes')}`
+            : plural(myOrders.length, 'commande', 'commandes')}
+        </Typography>
+        {filtersActive && (
+          <Button size="small" onClick={clearFilters}>
+            Effacer les filtres
+          </Button>
+        )}
+      </Box>
 
-            <Divider />
-
-            <Stack spacing={1.5}>
-              {(selectedOrder?.items ?? []).map((item, index) => (
-                <Box key={index} display="flex" alignItems="center" justifyContent="space-between" p={1.5} borderRadius={3} sx={{ background: 'rgba(0,0,0,0.02)' }}>
-                  <Box>
-                    <Typography fontWeight={600}>{item.name}</Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {item.quantity} unités × €{item.unitPrice}
-                    </Typography>
-                  </Box>
-                  <Typography fontWeight={600}>
-                    €{Number((item?.quantity ?? 0) * (item?.unitPrice ?? 0)).toLocaleString()}
-                  </Typography>
-                </Box>
-              ))}
-            </Stack>
-
-            <Divider />
-
-            <Stack spacing={1}>
-              <Typography variant="body2" color="text.secondary">
-                Statut :
-              </Typography>
-              {canAdminEdit ? (
-                <FormControl size="small" sx={{ width: 260 }} disabled={isUpdating || statusSaving}>
-                  <InputLabel id="order-status-label">Statut</InputLabel>
-                  <Select
-                    labelId="order-status-label"
-                    label="Statut"
-                    value={selectedOrder.status}
-                    onChange={(e) => handleStatusChange(e.target.value as 'En préparation' | 'Livré' | 'En attente' | 'Annulé')}
-                  >
-                    <MenuItem value="En préparation">En préparation</MenuItem>
-                    <MenuItem value="En attente">En attente</MenuItem>
-                    <MenuItem value="Livré">Livré</MenuItem>
-                    <MenuItem value="Annulé">Annulé</MenuItem>
-                  </Select>
-                </FormControl>
-              ) : (
-                <Chip label={selectedOrder.status} color={statusColors[selectedOrder.status] ?? 'default'} sx={{ alignSelf: 'flex-start', borderRadius: 2 }} />
-              )}
-              <Typography variant="body2" color="text.secondary">
-                Réception estimée : {dayjs(selectedOrder.expectedDate).format('DD MMM YYYY')}
-              </Typography>
-              <Typography variant="h6" fontWeight={700}>
-                Total : €{Number(selectedOrder.totalAmount ?? 0).toLocaleString()}
-              </Typography>
-            </Stack>
-          </Stack>
+      <Paper sx={{ overflow: 'hidden' }}>
+        {listed.length === 0 ? (
+          myOrders.length === 0 ? (
+            <EmptyState
+              title={isAdmin ? 'Aucune commande' : 'Vous n’avez pas encore passé de commande'}
+              description={
+                isAdmin
+                  ? 'Les commandes passées par les utilisateurs apparaîtront ici.'
+                  : 'Choisissez un fournisseur et des produits : la commande apparaîtra ici avec son statut.'
+              }
+              action={
+                !isAdmin && (
+                  <Button variant="outlined" startIcon={<Add />} onClick={openForm}>
+                    Passer une commande
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <EmptyState
+              title="Aucune commande ne correspond"
+              description="Essayez un autre mot, ou un autre statut."
+              action={
+                <Button variant="outlined" onClick={clearFilters}>
+                  Effacer les filtres
+                </Button>
+              }
+            />
+          )
         ) : (
-          <Box textAlign="center" py={10} color="text.secondary">
-            <Typography variant="h6" fontWeight={600} mb={1}>
-              Sélectionnez une commande
-            </Typography>
-            <Typography variant="body2">
-              Consultez le détail des articles, montants et dates prévues pour chaque bon de commande.
-            </Typography>
-          </Box>
+          <TableContainer>
+            <Table sx={{ minWidth: isAdmin ? 860 : 720 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Commande</TableCell>
+                  {isAdmin && <TableCell>Client</TableCell>}
+                  <TableCell>Fournisseur</TableCell>
+                  <TableCell align="right">Articles</TableCell>
+                  <TableCell align="right">Montant</TableCell>
+                  <TableCell>Livraison prévue</TableCell>
+                  <TableCell>Statut</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {listed.map((order) => (
+                  <TableRow key={order.id} hover selected={sameId(order.id, selectedId)}>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      <Link
+                        component="button"
+                        type="button"
+                        onClick={() => setSelectedId(String(order.id))}
+                        aria-haspopup="dialog"
+                        sx={{ fontFamily: fontMono, fontSize: '0.875rem', textAlign: 'left' }}
+                      >
+                        {order.orderNumber}
+                      </Link>
+                      <Typography variant="body2" color="text.secondary">
+                        Passée le {formatDate(order.createdAt)}
+                      </Typography>
+                    </TableCell>
+                    {isAdmin && <TableCell>{order.customerName || '—'}</TableCell>}
+                    <TableCell>{supplierName(order)}</TableCell>
+                    <TableCell align="right">{formatNumber(itemCount(order))}</TableCell>
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                      {formatCurrency(order.totalAmount)}
+                    </TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(order.expectedDate)}</TableCell>
+                    <TableCell>
+                      <StatusChip status={order.status} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
       </Paper>
-      {/* Dialog: Create Order (User) */}
-      <Dialog open={openCreate} onClose={() => setOpenCreate(false)} fullWidth maxWidth="md">
-        <DialogTitle>Passer une commande</DialogTitle>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-          <Typography variant="subtitle1" fontWeight={600} color="primary.main" mt={1}>
-            Informations client
-          </Typography>
-          <Box display="grid" gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr' }} gap={2}>
-            <TextField
-              label="Nom complet"
-              value={newOrder.customerName}
-              onChange={(e) => setNewOrder({ ...newOrder, customerName: e.target.value })}
-              required
-              fullWidth
-            />
-            <TextField
-              label="Numéro de téléphone"
-              value={newOrder.customerPhone}
-              onChange={(e) => setNewOrder({ ...newOrder, customerPhone: e.target.value })}
-              required
-              fullWidth
-            />
-          </Box>
-          <TextField
-            label="Adresse complète"
-            value={newOrder.customerAddress}
-            onChange={(e) => setNewOrder({ ...newOrder, customerAddress: e.target.value })}
-            required
-            fullWidth
-            multiline
-            rows={2}
-          />
-          <Typography variant="subtitle1" fontWeight={600} color="primary.main" mt={2}>
-            Détails de la commande
-          </Typography>
-          <FormControl fullWidth>
-            <InputLabel id="supplier-select">Fournisseur</InputLabel>
-            <Select
-              labelId="supplier-select"
-              label="Fournisseur"
-              value={newOrder.supplierId || ''}
-              onChange={(e) => setNewOrder({ ...newOrder, supplierId: e.target.value })}
-            >
-              <MenuItem value="">Sélectionnez un fournisseur</MenuItem>
-              {suppliers.map(s => (
-                <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <TextField
-            label="Date prévue"
-            type="date"
-            value={newOrder.expectedDate}
-            onChange={(e) => setNewOrder({ ...newOrder, expectedDate: e.target.value })}
-            InputLabelProps={{ shrink: true }}
-          />
-          {newOrder.items.map((it, idx) => {
-            const itemTotal = Number(it?.quantity ?? 0) * Number(it?.unitPrice ?? 0);
-            return (
-              <Box key={idx} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-                <Box display="grid" gridTemplateColumns={{ xs: '1fr', md: '2fr 1fr 1fr 1fr' }} gap={2} alignItems="center" mb={2}>
-                  <FormControl fullWidth>
-                    <InputLabel id={`prod-${idx}`}>Produit</InputLabel>
-                    <Select
-                      labelId={`prod-${idx}`}
-                      label="Produit"
-                      value={it.productId}
-                      onChange={handleItemChange(idx, 'productId')}
-                    >
-                      <MenuItem value="">Sélectionnez un produit</MenuItem>
-                      {products.map(p => (
-                        <MenuItem key={p.id} value={p.id}>{p.name} — €{p.price}</MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  <TextField
-                    label="Quantité"
-                    type="number"
-                    value={it.quantity}
-                    onChange={handleItemChange(idx, 'quantity')}
-                    inputProps={{ min: 1 }}
-                  />
-                  <Box>
-                    <Typography variant="body2" color="text.secondary">Prix unitaire</Typography>
-                    <Typography fontWeight={600} color="primary.main">
-                      €{Number(it?.unitPrice ?? 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="body2" color="text.secondary">Sous-total</Typography>
-                    <Typography variant="h6" fontWeight={700} color="success.main">
-                      €{itemTotal.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </Typography>
-                  </Box>
-                </Box>
-                <Box display="flex" justifyContent="flex-end">
-                  <Button color="error" size="small" onClick={() => removeOrderItem(idx)} disabled={newOrder.items.length === 1}>
-                    Supprimer
-                  </Button>
-                </Box>
-              </Box>
-            );
-          })}
-          <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ mt: 2, p: 2, bgcolor: 'primary.light', borderRadius: 2 }}>
-            <Button onClick={addOrderItem}>Ajouter un article</Button>
-            <Typography variant="h5" fontWeight={700} color="primary.main">
-              Total: €{computeTotal().toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </Typography>
-          </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpenCreate(false)}>Annuler</Button>
-          <Button variant="contained" onClick={submitCreateOrder} disabled={isCreating}>Créer</Button>
-        </DialogActions>
-      </Dialog>
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={3000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+
+      <Drawer
+        anchor="right"
+        open={Boolean(selected)}
+        onClose={() => setSelectedId('')}
+        slotProps={{
+          paper: {
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-labelledby': sheetTitleId,
+            sx: { width: { xs: '100%', sm: 480 }, overscrollBehavior: 'contain' },
+          },
+        }}
       >
-        <Alert onClose={() => setSnackbar({ ...snackbar, open: false })} severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
-    </Box>
+        {shown && (
+          <OrderSheet
+            order={shown}
+            supplierName={supplierName(shown)}
+            titleId={sheetTitleId}
+            canEditStatus={isAdmin}
+            statusSaving={isUpdating}
+            onStatusChange={(next) => handleStatusChange(shown, next)}
+            onClose={() => setSelectedId('')}
+          />
+        )}
+      </Drawer>
+
+      {!isAdmin && (
+        <OrderFormDialog
+          key={form.key}
+          open={form.open}
+          suppliers={supplierList}
+          products={productList}
+          onSave={handleCreate}
+          onClose={() => setForm((prev) => ({ ...prev, open: false }))}
+        />
+      )}
+    </>
   );
 }

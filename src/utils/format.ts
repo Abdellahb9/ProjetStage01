@@ -33,10 +33,15 @@ const toNumber = (value: unknown): number | null => {
   return typeof number === 'number' && Number.isFinite(number) ? number : null;
 };
 
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
 const toDate = (value: unknown): Date | null => {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
   if (typeof value !== 'string' && typeof value !== 'number') return null;
-  const date = new Date(value);
+  // "2025-11-14" is a calendar day: read it in local time, not as UTC midnight,
+  // which would show the day before anywhere west of UTC.
+  const dateOnly = typeof value === 'string' ? DATE_ONLY.exec(value) : null;
+  const date = dateOnly ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])) : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 };
 

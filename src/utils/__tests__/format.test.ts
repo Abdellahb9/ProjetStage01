@@ -34,6 +34,8 @@ describe('format (fr-FR)', () => {
 
   it('formats dates and months', () => {
     expect(formatDate('2025-11-14T10:00:00')).toBe('14 nov. 2025');
+    // A date-only value is a calendar day, read in local time whatever the time zone.
+    expect(formatDate('2025-11-14')).toBe('14 nov. 2025');
     expect(formatMonth(new Date(2025, 8, 3))).toBe('sept. 2025');
     expect(toIsoDate(new Date(2026, 0, 5))).toBe('2026-01-05');
   });
