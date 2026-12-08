@@ -1,0 +1,11 @@
+# Generated files
+package-lock.json
+dist
+coverage
+
+# The Content-Security-Policy in vercel.json allows the inline script of
+# index.html by its hash: reformatting the file would block that script.
+index.html
+
+# Local folder, not part of the project
+.claude

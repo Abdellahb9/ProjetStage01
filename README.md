@@ -6,31 +6,37 @@ Built with React 19, TypeScript and MUI. The interface is in French.
 ## Features
 
 ### Dashboard (Tableau de bord)
+
 - Key figures: share of products above their reorder point, products to reorder, stock value, open orders
 - Products to reorder, each with a stock gauge (quantity against its reorder point)
 - Latest stock movements and recent orders; for admins, the best-rated suppliers
 - Every row links to the matching page
 
 ### Products (Produits)
+
 - Search by name, description or SKU; filter by category and by stock level (to reorder, out of stock)
 - A stock gauge per product, with a reorder point per product (20 by default)
 - Admins create, edit and delete products; deleting asks for confirmation
 
 ### Suppliers (Fournisseurs, admins only)
+
 - Key figures, a table, and a side panel with each supplier's details and products
 - Status (Actif, Surveillance, Suspendu), rating out of 5 and lead time
 - Deleting a supplier asks for confirmation and says how many products lose their supplier
 
 ### Orders (Commandes)
+
 - Users place orders (customer, supplier, delivery date, items with live totals) and see only their own
 - Admins see every order and change its status in the order's side panel
 - Search and status filter; the listed orders export to CSV (for Excel set to French)
 
 ### Stock movements (Mouvements) and Statistics (Statistiques)
+
 - Every stock entry and exit, with search, a type filter and totals
 - Charts for stock, orders and suppliers, each with a text summary and a table view
 
 ### Interface
+
 - Light and dark themes; the system setting applies until you pick one
 - Works from 375 px wide: the menu becomes a drawer and wide tables scroll inside their own box
 - Keyboard and screen reader support: skip link, visible focus, labeled controls, errors next to their fields
@@ -48,31 +54,37 @@ Built with React 19, TypeScript and MUI. The interface is in French.
 ## Getting Started
 
 ### Prerequisites
+
 - Node.js 24 (any version Vite 7 supports works locally: 20.19+ or 22.12+)
 - npm
 
 ### Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone <repository-url>
    cd pro01
    ```
 
 2. **Install dependencies**
+
    ```bash
    npm ci
    ```
 
 3. **Start the API server**
+
    ```bash
    npm run server
    ```
+
    It runs the same code as the Vercel Functions, on port 3001. Data starts from
    `db.json` and stays in memory: restarting the server resets it, and `db.json`
    (also the initial data on Vercel) never changes while you test.
 
 4. **Start the development server** (in a separate terminal)
+
    ```bash
    npm run dev
    ```
@@ -84,7 +96,7 @@ Built with React 19, TypeScript and MUI. The interface is in French.
 ### Demo accounts
 
 | Role  | Email               | Password |
-|-------|---------------------|----------|
+| ----- | ------------------- | -------- |
 | Admin | admin@inventory.com | admin123 |
 | User  | user@inventory.com  | user123  |
 
@@ -95,20 +107,21 @@ valid for 7 days. Accounts made with "Créer un compte" are stored by the API
 
 What each role can do, enforced by the API:
 
-| | Admin | User |
-|---|---|---|
-| Read products, suppliers, categories, movements | yes | yes |
-| Read orders | all | their own |
-| Place an order | yes | yes, as themselves, status "En attente" |
-| Change products, suppliers, movements, order status | yes | no (403) |
+|                                                     | Admin | User                                    |
+| --------------------------------------------------- | ----- | --------------------------------------- |
+| Read products, suppliers, categories, movements     | yes   | yes                                     |
+| Read orders                                         | all   | their own                               |
+| Place an order                                      | yes   | yes, as themselves, status "En attente" |
+| Change products, suppliers, movements, order status | yes   | no (403)                                |
 
 ## Available Scripts
 
 - `npm run dev` - Start development server
 - `npm run server` - Start the local API (port 3001, data in memory)
 - `npm run build` - Build for production
-- `npm run preview` - Preview production build
+- `npm run preview` (or `npm start`) - Serve the production build from `dist/`
 - `npm run lint` - Run ESLint
+- `npm run format` - Format every file with Prettier; `npm run format:check` only reports the files that need it
 - `npm test` - Run the Jest tests (frontend helpers and the API)
 - `npm run type-check` - Type-check the app, the API and the config files
 
@@ -116,11 +129,11 @@ What each role can do, enforced by the API:
 
 See `.env.example`. None are needed for local development.
 
-| Variable | Where | Purpose |
-|----------|-------|---------|
-| `AUTH_SECRET` | Vercel Functions | **Required on Vercel.** Random string of at least 32 characters that signs the sign-in tokens. Without it the API answers `503`. Locally, a development key is used. |
-| `SITE_URL` | Build | Optional. Address used in the link-preview tags, `robots.txt` and `sitemap.xml`. On Vercel the production address is used by default. |
-| `VITE_API_BASE_URL` | Build (frontend) | Optional. API base URL; defaults to `/api` (same origin). |
+| Variable                               | Where            | Purpose                                                                                                                                                                       |
+| -------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_SECRET`                          | Vercel Functions | **Required on Vercel.** Random string of at least 32 characters that signs the sign-in tokens. Without it the API answers `503`. Locally, a development key is used.          |
+| `SITE_URL`                             | Build            | Optional. Address used in the link-preview tags, `robots.txt` and `sitemap.xml`. On Vercel the production address is used by default.                                         |
+| `VITE_API_BASE_URL`                    | Build (frontend) | Optional. API base URL; defaults to `/api` (same origin).                                                                                                                     |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel Functions | Upstash Redis REST credentials. Set automatically when Upstash for Redis is connected to the Vercel project. `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` also work. |
 
 ## Deploying to Vercel
@@ -213,10 +226,10 @@ to `null` in the other collections, as json-server does.
 
 Rate limits answer `429 Too Many Requests` with a `Retry-After` header:
 
-| What | Limit | Counted per |
-|------|-------|-------------|
-| Sign-in and sign-up attempts | 20 per 10 minutes | client address |
-| Creates, changes and deletes | 60 per minute | signed-in account |
+| What                         | Limit             | Counted per       |
+| ---------------------------- | ----------------- | ----------------- |
+| Sign-in and sign-up attempts | 20 per 10 minutes | client address    |
+| Creates, changes and deletes | 60 per minute     | signed-in account |
 
 With Upstash Redis connected the counts are shared by every function instance.
 Without it (local server, or a deployment before Redis is added) each instance
@@ -225,6 +238,7 @@ counts on its own.
 ## Data Models
 
 ### Product
+
 ```typescript
 interface Product {
   id: string;
@@ -239,6 +253,7 @@ interface Product {
 ```
 
 ### Supplier
+
 ```typescript
 interface Supplier {
   id: string;
@@ -258,10 +273,12 @@ The full types, including orders and stock movements, are in `src/utils/api.ts`.
 ## Customization
 
 ### Theme
+
 Colors, type and component defaults for both themes are in `src/theme.ts`.
 Text colors keep at least 4.5:1 contrast: check any new color against both backgrounds.
 
 ### Adding a page
+
 1. Create the page in `src/pages/`, starting with a `PageHeader`
 2. Add its route in `src/App.tsx`
 3. Add it to the menu in `src/Layout.tsx`

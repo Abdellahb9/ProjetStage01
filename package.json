@@ -17,7 +17,10 @@
     "test:coverage": "jest --coverage",
     "test:ci": "jest --ci --coverage --watchAll=false",
     "analyze:bundle": "npx vite-bundle-analyzer dist",
-    "type-check": "tsc -b"
+    "type-check": "tsc -b",
+    "start": "vite preview",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -52,6 +55,7 @@
     "identity-obj-proxy": "^3.0.0",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
+    "prettier": "^3.10.2",
     "ts-jest": "^29.4.15",
     "tsx": "^4.23.15",
     "typescript": "~5.8.3",
