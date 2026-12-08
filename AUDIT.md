@@ -250,3 +250,47 @@ Not suggested now: MUI 9, Vite 8 and TypeScript 7 exist, but MUI 7, Vite 7 and T
 2. **Step 3:** the improvements you pick.
 3. **Step 4:** clean install, build, lint, type-check, tests, and Lighthouse "after" with the same setup.
 4. **Steps 5–6:** check Vercel readiness, deploy a preview, and ask you before production.
+
+---
+
+## Results after the work (2026-12-08)
+
+Every improvement from I-01 to I-16 is done, each in its own commit after `c82058f`. The checks below ran on `5cd4fd1` after deleting `node_modules`.
+
+| Check                  | Result                                                                                                                                                                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`               | OK: 664 packages. Warnings: 3 deprecated packages inside Jest 30 (`glob@10`, `glob@13`, `whatwg-encoding`)                                                                                                                       |
+| `npm run build`        | OK, no warnings                                                                                                                                                                                                                  |
+| `npm run lint`         | OK: 0 errors, 0 warnings (ESLint 10, with the React Compiler checks)                                                                                                                                                             |
+| `npm run format:check` | OK: every file follows Prettier                                                                                                                                                                                                  |
+| `npm run type-check`   | OK: 0 errors                                                                                                                                                                                                                     |
+| `npm run test:ci`      | OK: 16 suites, 106 tests, no errors in the coverage run. Also passes with the time zone set to UTC, as on GitHub Actions                                                                                                         |
+| `npm audit`            | 18 moderate, all in Jest 30's dependencies (`glob` up to 14.0.5 and `minimatch` up to 11.0.7). npm's suggested fix installs Jest 30.4.2, which has the same versions, so there is no real fix until Jest moves to the new `glob` |
+| `npm audit --omit=dev` | 0 vulnerabilities: nothing that ships to users is affected                                                                                                                                                                       |
+
+The local API is now `npm run server` (`server/dev.ts`, the same handler as on Vercel) instead of json-server.
+
+### Lighthouse "after"
+
+Same setup as "before": Lighthouse 13.7, the local Chrome, `vite preview` and the local API. `/` and `/login` were measured signed out, the `/app` pages signed in as the demo admin.
+
+| Page            | Device  | Performance | Accessibility | Best practices | SEO | LCP   | TBT    | CLS |
+| --------------- | ------- | ----------- | ------------- | -------------- | --- | ----- | ------ | --- |
+| `/`             | mobile  | 84 (70)     | 100           | 100            | 100 | 1.5 s | 630 ms | 0   |
+| `/`             | desktop | 100         | 100           | 100            | 100 | 0.4 s | 0 ms   | 0   |
+| `/login`        | mobile  | 85 (70)     | 100           | 100            | 100 | 1.6 s | 590 ms | 0   |
+| `/login`        | desktop | 100         | 100           | 100            | 100 | 0.5 s | 20 ms  | 0   |
+| `/app`          | mobile  | 82 (84)     | 100           | 100            | 66  | 2.2 s | 680 ms | 0   |
+| `/app`          | desktop | 100         | 100 (96)      | 100            | 66  | 0.6 s | 20 ms  | 0   |
+| `/app/products` | mobile  | 79 (81)     | 100           | 100            | 66  | 2.3 s | 820 ms | 0   |
+| `/app/products` | desktop | 100         | 100 (97)      | 100            | 66  | 0.6 s | 30 ms  | 0   |
+
+The "before" value is in brackets where it changed. Three runs of each `/app` page gave the same scores within 2 points.
+
+Notes:
+
+- **The 90 target on mobile is not reached.** What is left is Total Blocking Time: React and MUI building the first screen, and MUI's style engine (Emotion) writing its CSS. Lighthouse slows the processor down 4 times on top of this PC, whose benchmark index (980 to 1330) is below what its phone model assumes, so the blocking time here is higher than on a fast test machine.
+- **Measured without throttling, pages are faster than before.** The largest paint went from 947 to 403 ms on `/`, from 1360 to 852 ms on `/app` and from 1507 to 855 ms on `/app/products`. The home page now loads 154 kB of gzipped JavaScript, against about 233 kB before.
+- **Why `/app` dropped 2 points.** The signed-in area now loads on demand (I-06), in more, smaller files (29 requests before, 45 now), and Lighthouse's phone model counts a round trip for each. Merging the small files (Rollup's `experimentalMinChunkSize`) brought `/app` down to 24 script requests but did not change the score, so it was not kept.
+- **SEO 66 on `/app` is intended.** `robots.txt` keeps search engines out of `/app`, and Lighthouse marks such pages "not crawlable". The public pages score 100.
+- Getting mobile to 90 or more would mean less work before the first paint, for example a home page rendered at build time, or a styling engine that writes no CSS in the browser. Both are large changes, so they are not done without your OK.
