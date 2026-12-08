@@ -3,6 +3,9 @@ export default {
   projects: [
     {
       displayName: 'web',
+      // Each project sees only its own folder. Coverage of untested files then
+      // compiles every file with its own project's settings (JSX, Vite types).
+      roots: ['<rootDir>/src'],
       preset: 'ts-jest',
       testEnvironment: 'jsdom',
       setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
@@ -33,6 +36,7 @@ export default {
     },
     {
       displayName: 'api',
+      roots: ['<rootDir>/server'],
       testEnvironment: 'node',
       moduleNameMapper: {
         // The API code is ESM and imports './rest.js'; Jest resolves the .ts file.
@@ -63,6 +67,9 @@ export default {
     '!src/**/*.d.ts',
     '!src/setupTests.ts',
     '!src/__mocks__/**',
+    // Reads Vite's import.meta.env, which CommonJS tests cannot load: every test
+    // uses src/__mocks__/config.ts instead (see src/setupTests.ts).
+    '!src/config.ts',
     '!**/__tests__/**',
     '!src/**/*.stories.(ts|tsx)',
   ],
