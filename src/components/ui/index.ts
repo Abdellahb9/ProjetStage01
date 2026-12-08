@@ -1,6 +1,7 @@
 export { default as Brand } from './Brand';
 export { default as ColorModeToggle } from './ColorModeToggle';
 export { default as ConfirmDialog } from './ConfirmDialog';
+export { default as DetailRow } from './DetailRow';
 export { default as EmptyState } from './EmptyState';
 export { default as LoadingState } from './LoadingState';
 export { default as NotificationProvider } from './NotificationProvider';

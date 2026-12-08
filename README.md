@@ -158,13 +158,19 @@ src/
 ├── components/
 │   ├── ui/               # Shared pieces: page header, stat card, stock gauge, status chip, dialogs…
 │   ├── charts/           # Column and bar charts, with their table view
-│   └── *FormDialog.tsx   # Product, supplier and order forms
+│   ├── statistics/       # The three tabs of the statistics page
+│   ├── *FormDialog.tsx   # Product, supplier and order forms
+│   ├── *Sheet.tsx        # Order and supplier detail panels
+│   └── *Table.tsx        # Product and order lists
 ├── pages/                # One file per route (Landing, Login, Dashboard, Products, Orders…)
 ├── store/api.ts          # RTK Query endpoints
 ├── contexts/             # Authentication
 ├── utils/                # API types, fr-FR formatting, validation, CSV, statistics
+├── AppShell.tsx          # Signed-in part: data store and notifications around Layout
 ├── Layout.tsx            # App shell: menu, top bar, skip link
 ├── App.tsx               # Providers and routes
+├── lazyPages.ts          # One chunk per page, loaded on first visit
+├── preloadPage.ts        # Starts the first page's download early
 ├── main.tsx              # Entry point and fonts
 └── theme.ts              # Colors, type and component defaults (light and dark)
 

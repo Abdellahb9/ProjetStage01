@@ -1,27 +1,6 @@
 import { useState } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  IconButton,
-  InputAdornment,
-  Link,
-  MenuItem,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TextField,
-  Tooltip,
-  Typography,
-} from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Alert, Box, Button, InputAdornment, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import Add from '@mui/icons-material/Add';
-import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import EditOutlined from '@mui/icons-material/EditOutlined';
 import Search from '@mui/icons-material/Search';
 import { useAuth } from '../contexts/useAuth';
 import {
@@ -33,15 +12,15 @@ import {
 } from '../store/api';
 import { writeErrorMessage } from '../utils/apiError';
 import type { ProductData } from '../utils/api';
-import { formatCount, formatCurrency, formatNumber } from '../utils/format';
+import { formatCount, formatNumber } from '../utils/format';
 import { matchesQuery } from '../utils/search';
 import { categoryKey, countByCategory } from '../utils/stats';
 import { getStockLevel } from '../utils/stock';
 import { useClearSearchParams, useSearchParam } from '../utils/useSearchParam';
-import { ConfirmDialog, EmptyState, LoadingState, PageHeader, StockGauge, useNotify, visuallyHidden } from '../components/ui';
+import { ConfirmDialog, EmptyState, LoadingState, PageHeader, useNotify } from '../components/ui';
 import ProductFormDialog from '../components/ProductFormDialog';
 import type { ProductInput } from '../components/ProductFormDialog';
-import { fontMono } from '../theme';
+import ProductsTable from '../components/ProductsTable';
 
 const ALL_CATEGORIES = 'toutes';
 const STOCK_FILTERS = [
@@ -56,7 +35,6 @@ function matchesStockFilter(product: ProductData, filter: string): boolean {
   if (filter === 'rupture') return level === 'out';
   return true;
 }
-
 
 export default function Products() {
   const { user } = useAuth();
@@ -249,85 +227,13 @@ export default function Products() {
             />
           )
         ) : (
-          <TableContainer>
-            <Table sx={{ minWidth: isAdmin ? 900 : 820 }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>SKU</TableCell>
-                  <TableCell>Produit</TableCell>
-                  <TableCell>Catégorie</TableCell>
-                  <TableCell>Stock</TableCell>
-                  <TableCell align="right">Prix unitaire</TableCell>
-                  <TableCell>Fournisseur</TableCell>
-                  {/* Positioned, so the hidden label stays inside the scrolling table. */}
-                  {isAdmin && (
-                    <TableCell align="right" sx={{ position: 'relative' }}>
-                      <Box component="span" sx={visuallyHidden}>
-                        Actions
-                      </Box>
-                    </TableCell>
-                  )}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {visible.map((product) => {
-                  const supplier = product.supplierId != null ? supplierName.get(String(product.supplierId)) : undefined;
-                  return (
-                    <TableRow key={product.id} hover>
-                      <TableCell translate="no" sx={{ fontFamily: fontMono, fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>
-                        SKU-{product.id}
-                      </TableCell>
-                      <TableCell sx={{ maxWidth: 280 }}>
-                        <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{product.name}</Typography>
-                        {product.description && (
-                          <Typography variant="body2" color="text.secondary" noWrap title={product.description}>
-                            {product.description}
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell>{product.category}</TableCell>
-                      <TableCell>
-                        <StockGauge quantity={product.quantity} reorderPoint={product.reorderPoint} width={72} />
-                      </TableCell>
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        {formatCurrency(product.price)}
-                      </TableCell>
-                      <TableCell>
-                        {supplier === undefined ? (
-                          <Typography variant="body2" color="text.secondary">
-                            Aucun
-                          </Typography>
-                        ) : isAdmin ? (
-                          <Link
-                            component={RouterLink}
-                            to={`/app/suppliers?fournisseur=${encodeURIComponent(String(product.supplierId))}`}
-                          >
-                            {supplier}
-                          </Link>
-                        ) : (
-                          supplier
-                        )}
-                      </TableCell>
-                      {isAdmin && (
-                        <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0.5 }}>
-                          <Tooltip title="Modifier">
-                            <IconButton aria-label={`Modifier ${product.name}`} onClick={() => openForm(product)}>
-                              <EditOutlined fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title="Supprimer">
-                            <IconButton aria-label={`Supprimer ${product.name}`} onClick={() => setToDelete(product)}>
-                              <DeleteOutline fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
+          <ProductsTable
+            products={visible}
+            supplierName={supplierName}
+            isAdmin={isAdmin}
+            onEdit={openForm}
+            onDelete={setToDelete}
+          />
         )}
       </Paper>
 
