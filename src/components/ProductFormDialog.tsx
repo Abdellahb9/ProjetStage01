@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   Alert,
@@ -20,7 +20,7 @@ import type { ProductData, SupplierData } from '../utils/api';
 import { DEFAULT_REORDER_POINT } from '../utils/stock';
 import { parseFormNumber, validateProductForm } from '../utils/validation';
 import type { FormErrors, ProductFormValues } from '../utils/validation';
-import { useFormDialog } from './ui';
+import { useFieldFocus, useFormDialog } from './ui';
 
 export type ProductInput = Omit<ProductData, 'id'>;
 
@@ -57,7 +57,7 @@ export default function ProductFormDialog({ open, product, suppliers, categories
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const dialog = useFormDialog(saving, onClose);
-  const fields = useRef<Partial<Record<keyof ProductFormValues, HTMLInputElement | null>>>({});
+  const { register, focus } = useFieldFocus<keyof ProductFormValues>();
 
   const set = (field: keyof ProductFormValues) => (value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -69,9 +69,7 @@ export default function ProductFormDialog({ open, product, suppliers, categories
     name: field,
     error: Boolean(errors[field]),
     helperText: errors[field],
-    inputRef: (el: HTMLInputElement | null) => {
-      fields.current[field] = el;
-    },
+    inputRef: register(field),
     fullWidth: true,
   });
 
@@ -87,7 +85,7 @@ export default function ProductFormDialog({ open, product, suppliers, categories
     setErrors(found);
     const firstInvalid = FIELD_ORDER.find((field) => found[field]);
     if (firstInvalid) {
-      fields.current[firstInvalid]?.focus();
+      focus(firstInvalid);
       return;
     }
     setSaving(true);

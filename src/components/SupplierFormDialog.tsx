@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   Alert,
@@ -17,7 +17,7 @@ import { writeErrorMessage } from '../utils/apiError';
 import type { SupplierData } from '../utils/api';
 import { parseFormNumber, validateSupplierForm } from '../utils/validation';
 import type { FormErrors, SupplierFormValues } from '../utils/validation';
-import { SUPPLIER_STATUSES, statusLabel, useFormDialog } from './ui';
+import { SUPPLIER_STATUSES, statusLabel, useFieldFocus, useFormDialog } from './ui';
 
 export type SupplierInput = Omit<SupplierData, 'id' | 'productsCount'>;
 
@@ -48,7 +48,7 @@ export default function SupplierFormDialog({ open, onSave, onClose }: SupplierFo
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const dialog = useFormDialog(saving, onClose);
-  const fields = useRef<Partial<Record<keyof SupplierFormValues, HTMLInputElement | null>>>({});
+  const { register, focus } = useFieldFocus<keyof SupplierFormValues>();
 
   const fieldProps = (field: keyof SupplierFormValues) => ({
     name: field,
@@ -59,9 +59,7 @@ export default function SupplierFormDialog({ open, onSave, onClose }: SupplierFo
     },
     error: Boolean(errors[field]),
     helperText: errors[field],
-    inputRef: (el: HTMLInputElement | null) => {
-      fields.current[field] = el;
-    },
+    inputRef: register(field),
     fullWidth: true,
   });
 
@@ -71,7 +69,7 @@ export default function SupplierFormDialog({ open, onSave, onClose }: SupplierFo
     setErrors(found);
     const firstInvalid = FIELD_ORDER.find((field) => found[field]);
     if (firstInvalid) {
-      fields.current[firstInvalid]?.focus();
+      focus(firstInvalid);
       return;
     }
     setSaving(true);

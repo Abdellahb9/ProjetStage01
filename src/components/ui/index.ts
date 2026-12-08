@@ -13,6 +13,7 @@ export { default as StatusChip } from './StatusChip';
 export { default as StockGauge } from './StockGauge';
 export { default as ThemeColorMeta } from './ThemeColorMeta';
 export { useNotify } from './useNotify';
+export { useFieldFocus } from './useFieldFocus';
 export { useFormDialog } from './useFormDialog';
 export { ORDER_STATUSES, SUPPLIER_STATUSES, STATUS_STYLE, statusLabel } from './status';
 export type { OrderStatus, SupplierStatus } from './status';

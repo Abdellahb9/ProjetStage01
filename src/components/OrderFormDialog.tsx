@@ -23,7 +23,7 @@ import type { OrderData, OrderItem, ProductData, SupplierData } from '../utils/a
 import { formatCurrency, toIsoDate } from '../utils/format';
 import { parseFormNumber, validateOrderForm } from '../utils/validation';
 import type { OrderFormErrors, OrderFormValues } from '../utils/validation';
-import { useFormDialog } from './ui';
+import { useFieldFocus, useFormDialog } from './ui';
 
 /** What the form collects; the page adds the number, status, author and dates. */
 export type OrderDraft = Pick<
@@ -43,6 +43,8 @@ interface OrderFormDialogProps {
 
 type Line = { key: number; productId: string; quantity: string };
 type ScalarField = Exclude<keyof OrderFormValues, 'items'>;
+/** Every input the form can move focus to: the order fields, then each line's product and quantity. */
+type FocusField = ScalarField | `product-${number}` | `quantity-${number}`;
 
 const FIELD_ORDER: ScalarField[] = ['customerName', 'customerPhone', 'customerAddress', 'supplierId', 'expectedDate'];
 const DEFAULT_LEAD_DAYS = 7;
@@ -68,8 +70,7 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const dialog = useFormDialog(saving, onClose);
-  const fields = useRef<Partial<Record<ScalarField, HTMLInputElement | null>>>({});
-  const lineFields = useRef(new Map<string, HTMLInputElement | null>());
+  const { register, focus } = useFieldFocus<FocusField>();
   const today = toIsoDate(new Date());
 
   const productOf = (id: string) => products.find((p) => sameId(p.id, id));
@@ -85,9 +86,7 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
     },
     error: Boolean(errors[field]),
     helperText: errors[field],
-    inputRef: (el: HTMLInputElement | null) => {
-      fields.current[field] = el;
-    },
+    inputRef: register(field),
     fullWidth: true,
   });
 
@@ -99,7 +98,7 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
     const key = nextKey.current++;
     setLines((prev) => [...prev, { key, productId: '', quantity: '1' }]);
     // Move focus to the new line's product, so keyboard users land where they need to be.
-    requestAnimationFrame(() => lineFields.current.get(`product-${key}`)?.focus());
+    requestAnimationFrame(() => focus(`product-${key}`));
   };
   const removeLine = (key: number) => setLines((prev) => prev.filter((line) => line.key !== key));
 
@@ -109,16 +108,16 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
     setErrors(found);
     const firstField = FIELD_ORDER.find((field) => found[field]);
     if (firstField) {
-      fields.current[firstField]?.focus();
+      focus(firstField);
       return;
     }
     if (found.items) {
-      lineFields.current.get(`product-${lines[0].key}`)?.focus();
+      focus(`product-${lines[0].key}`);
       return;
     }
     if (found.itemQuantity) {
       const index = Number(Object.keys(found.itemQuantity)[0]);
-      lineFields.current.get(`quantity-${lines[index].key}`)?.focus();
+      focus(`quantity-${lines[index].key}`);
       return;
     }
 
@@ -222,9 +221,7 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
                     onChange={(e) => updateLine(line.key, { productId: e.target.value })}
                     error={Boolean(productError)}
                     helperText={productError}
-                    inputRef={(el: HTMLInputElement | null) => {
-                      lineFields.current.set(`product-${line.key}`, el);
-                    }}
+                    inputRef={register(`product-${line.key}`)}
                     sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
                   >
                     {products.map((p) => (
@@ -240,9 +237,7 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
                     onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
                     error={Boolean(quantityError)}
                     helperText={quantityError}
-                    inputRef={(el: HTMLInputElement | null) => {
-                      lineFields.current.set(`quantity-${line.key}`, el);
-                    }}
+                    inputRef={register(`quantity-${line.key}`)}
                     slotProps={{ htmlInput: { min: 1, step: 1, inputMode: 'numeric' } }}
                   />
                   <Box sx={{ alignSelf: 'center', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>

@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Alert, Box, Button, CircularProgress, Link, Stack, TextField, Typography } from '@mui/material';
 import { Link as RouterLink, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
 import AuthLayout from '../components/AuthLayout';
-import { PasswordField } from '../components/ui';
+import { PasswordField, useFieldFocus } from '../components/ui';
 import { getPasswordStrength, isValidEmail, MIN_PASSWORD_LENGTH } from '../utils/validation';
 import type { PasswordStrength } from '../utils/validation';
 
@@ -36,12 +36,7 @@ export default function Signup() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const refs = {
-    username: useRef<HTMLInputElement>(null),
-    email: useRef<HTMLInputElement>(null),
-    password: useRef<HTMLInputElement>(null),
-    confirmPassword: useRef<HTMLInputElement>(null),
-  };
+  const { register, focus } = useFieldFocus<Field>();
   const { signup, isAuthenticated } = useAuth();
 
   if (isAuthenticated) {
@@ -63,7 +58,7 @@ export default function Signup() {
     setErrors(found);
     const firstInvalid = FIELDS.find((field) => found[field]);
     if (firstInvalid) {
-      refs[firstInvalid].current?.focus();
+      focus(firstInvalid);
       return;
     }
 
@@ -95,7 +90,7 @@ export default function Signup() {
             onChange={handleChange}
             error={Boolean(errors.username)}
             helperText={errors.username}
-            inputRef={refs.username}
+            inputRef={register('username')}
             required
             fullWidth
             slotProps={{ htmlInput: { spellCheck: false, autoCapitalize: 'none' } }}
@@ -109,7 +104,7 @@ export default function Signup() {
             onChange={handleChange}
             error={Boolean(errors.email)}
             helperText={errors.email}
-            inputRef={refs.email}
+            inputRef={register('email')}
             required
             fullWidth
             slotProps={{ htmlInput: { spellCheck: false, autoCapitalize: 'none', inputMode: 'email' } }}
@@ -137,7 +132,7 @@ export default function Signup() {
                 </Box>
               )
             }
-            inputRef={refs.password}
+            inputRef={register('password')}
             required
             fullWidth
           />
@@ -149,7 +144,7 @@ export default function Signup() {
             onChange={handleChange}
             error={Boolean(errors.confirmPassword)}
             helperText={errors.confirmPassword}
-            inputRef={refs.confirmPassword}
+            inputRef={register('confirmPassword')}
             required
             fullWidth
           />

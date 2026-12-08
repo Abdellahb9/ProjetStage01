@@ -1,42 +1,38 @@
-import { act, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { act, renderHook } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { useClearSearchParams, useSearchParam } from '../useSearchParam';
 
-let setStatus: (value: string) => void = () => {};
-let clearFilters: () => void = () => {};
-
-function Filters() {
-  const [status, set] = useSearchParam('statut', 'tous');
-  setStatus = set;
-  clearFilters = useClearSearchParams(['q', 'statut']);
-  return <p>{`${status} ${useLocation().search}`}</p>;
+/** The hooks as a filter bar uses them, plus the URL query they produce. */
+function useFilters() {
+  const [status, setStatus] = useSearchParam('statut', 'tous');
+  const clearFilters = useClearSearchParams(['q', 'statut']);
+  return { status, setStatus, clearFilters, search: useLocation().search };
 }
 
 const renderAt = (url: string) =>
-  render(
-    <MemoryRouter initialEntries={[url]}>
-      <Filters />
-    </MemoryRouter>,
-  );
+  renderHook(useFilters, {
+    wrapper: ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[url]}>{children}</MemoryRouter>,
+  });
 
 describe('useSearchParam', () => {
   it('reads the fallback, and drops the parameter when set back to it', () => {
-    renderAt('/commandes');
-    expect(screen.getByText('tous')).toBeInTheDocument();
+    const { result } = renderAt('/commandes');
+    expect(result.current).toMatchObject({ status: 'tous', search: '' });
 
-    act(() => setStatus('Livrée'));
-    expect(screen.getByText('Livrée ?statut=Livr%C3%A9e')).toBeInTheDocument();
+    act(() => result.current.setStatus('Livrée'));
+    expect(result.current).toMatchObject({ status: 'Livrée', search: '?statut=Livr%C3%A9e' });
 
-    act(() => setStatus('tous'));
-    expect(screen.getByText('tous')).toBeInTheDocument();
+    act(() => result.current.setStatus('tous'));
+    expect(result.current).toMatchObject({ status: 'tous', search: '' });
   });
 });
 
 describe('useClearSearchParams', () => {
   it('removes every listed parameter at once and keeps the others', () => {
-    renderAt('/commandes?q=sara&statut=Livr%C3%A9e&commande=c436');
+    const { result } = renderAt('/commandes?q=sara&statut=Livr%C3%A9e&commande=c436');
 
-    act(() => clearFilters());
-    expect(screen.getByText('tous ?commande=c436')).toBeInTheDocument();
+    act(() => result.current.clearFilters());
+    expect(result.current).toMatchObject({ status: 'tous', search: '?commande=c436' });
   });
 });

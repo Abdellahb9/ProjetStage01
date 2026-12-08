@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Alert, Box, Button, CircularProgress, Link, Stack, TextField, Typography } from '@mui/material';
 import { Link as RouterLink, Navigate, useLocation } from 'react-router-dom';
 import type { Location } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
 import AuthLayout from '../components/AuthLayout';
-import { PasswordField } from '../components/ui';
+import { PasswordField, useFieldFocus } from '../components/ui';
 import { isValidEmail } from '../utils/validation';
 import { fontMono } from '../theme';
 
@@ -29,7 +29,7 @@ export default function Login() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const refs = { email: useRef<HTMLInputElement>(null), password: useRef<HTMLInputElement>(null) };
+  const { register, focus } = useFieldFocus<Field>();
 
   const { login, isAuthenticated, sessionError } = useAuth();
   const location = useLocation();
@@ -54,7 +54,7 @@ export default function Login() {
     setErrors(found);
     const firstInvalid = (['email', 'password'] as const).find((field) => found[field]);
     if (firstInvalid) {
-      refs[firstInvalid].current?.focus();
+      focus(firstInvalid);
       return;
     }
 
@@ -132,7 +132,7 @@ export default function Login() {
             onChange={handleChange}
             error={Boolean(errors.email)}
             helperText={errors.email}
-            inputRef={refs.email}
+            inputRef={register('email')}
             required
             fullWidth
             slotProps={{ htmlInput: { spellCheck: false, autoCapitalize: 'none', inputMode: 'email' } }}
@@ -145,7 +145,7 @@ export default function Login() {
             onChange={handleChange}
             error={Boolean(errors.password)}
             helperText={errors.password}
-            inputRef={refs.password}
+            inputRef={register('password')}
             required
             fullWidth
           />
