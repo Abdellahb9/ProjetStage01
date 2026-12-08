@@ -7,9 +7,18 @@ import { EmptyState, Panel, StatCard } from '../ui';
 import { ChartGrid, FilterRow, KpiRow } from './layout';
 import { ALL_CATEGORIES, tableOf } from './options';
 
-export default function StockTab({ products, category, onCategory }: { products: ProductData[]; category: string; onCategory: (value: string) => void }) {
+export default function StockTab({
+  products,
+  category,
+  onCategory,
+}: {
+  products: ProductData[];
+  category: string;
+  onCategory: (value: string) => void;
+}) {
   const categories = countByCategory(products);
-  const filtered = category === ALL_CATEGORIES ? products : products.filter((p) => categoryKey(p.category) === category);
+  const filtered =
+    category === ALL_CATEGORIES ? products : products.filter((p) => categoryKey(p.category) === category);
   const summary = stockSummary(filtered);
   const byPrice = countByPriceRange(filtered);
   const topValue = topProductsByValue(filtered, 5);
@@ -37,9 +46,23 @@ export default function StockTab({ products, category, onCategory }: { products:
 
       <KpiRow label="Chiffres du stock">
         <StatCard label="Produits" value={formatNumber(summary.total)} />
-        <StatCard label="Valeur du stock" value={formatCurrency(summary.value, { whole: true })} hint="Prix × quantité en stock" />
-        <StatCard label="Stock bas" value={formatNumber(summary.low)} tone={summary.low > 0 ? 'warning' : 'default'} hint="Au seuil ou en dessous, hors rupture" />
-        <StatCard label="En rupture" value={formatNumber(summary.out)} tone={summary.out > 0 ? 'error' : 'default'} hint="Quantité à zéro" />
+        <StatCard
+          label="Valeur du stock"
+          value={formatCurrency(summary.value, { whole: true })}
+          hint="Prix × quantité en stock"
+        />
+        <StatCard
+          label="Stock bas"
+          value={formatNumber(summary.low)}
+          tone={summary.low > 0 ? 'warning' : 'default'}
+          hint="Au seuil ou en dessous, hors rupture"
+        />
+        <StatCard
+          label="En rupture"
+          value={formatNumber(summary.out)}
+          tone={summary.out > 0 ? 'error' : 'default'}
+          hint="Quantité à zéro"
+        />
       </KpiRow>
 
       {filtered.length === 0 ? (
@@ -49,11 +72,17 @@ export default function StockTab({ products, category, onCategory }: { products:
       ) : (
         <ChartGrid>
           {category === ALL_CATEGORIES && (
-            <ChartPanel title="Produits par catégorie" table={tableOf(categories, 'Catégorie', 'Produits', formatNumber)}>
+            <ChartPanel
+              title="Produits par catégorie"
+              table={tableOf(categories, 'Catégorie', 'Produits', formatNumber)}
+            >
               <BarList data={categories} label="Nombre de produits par catégorie" formatValue={countLabel} />
             </ChartPanel>
           )}
-          <ChartPanel title="Produits par tranche de prix" table={tableOf(byPrice, 'Prix unitaire', 'Produits', formatNumber)}>
+          <ChartPanel
+            title="Produits par tranche de prix"
+            table={tableOf(byPrice, 'Prix unitaire', 'Produits', formatNumber)}
+          >
             <BarList data={byPrice} label="Nombre de produits par tranche de prix" formatValue={countLabel} />
           </ChartPanel>
           <ChartPanel
@@ -61,7 +90,11 @@ export default function StockTab({ products, category, onCategory }: { products:
             description={'Valeur en stock\u00A0: prix unitaire × quantité.'}
             table={tableOf(topValue, 'Produit', 'Valeur en stock', (v) => formatCurrency(v))}
           >
-            <BarList data={topValue} label="Valeur en stock des cinq premiers produits" formatValue={(v) => formatCurrency(v, { whole: true })} />
+            <BarList
+              data={topValue}
+              label="Valeur en stock des cinq premiers produits"
+              formatValue={(v) => formatCurrency(v, { whole: true })}
+            />
           </ChartPanel>
         </ChartGrid>
       )}

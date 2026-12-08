@@ -46,7 +46,9 @@ export function stockSummary(products: ProductData[]): StockSummary {
 /** Products at or below their reorder point, the most urgent (lowest quantity / threshold) first. */
 export function productsToReorder(products: ProductData[]): ProductData[] {
   const ratio = (p: ProductData) => num(p.quantity) / Math.max(1, reorderPointOf(p));
-  return products.filter((p) => getStockLevel(p.quantity, reorderPointOf(p)) !== 'ok').sort((a, b) => ratio(a) - ratio(b));
+  return products
+    .filter((p) => getStockLevel(p.quantity, reorderPointOf(p)) !== 'ok')
+    .sort((a, b) => ratio(a) - ratio(b));
 }
 
 /** Count per category, merging spellings that differ only by case or spaces ("Informatique" / "informatique "). */
@@ -63,7 +65,10 @@ export function countByCategory(products: ProductData[]): Datum[] {
 }
 
 /** Same grouping key as countByCategory, for filtering by category. */
-export const categoryKey = (category: unknown) => String(category ?? '').trim().toLocaleLowerCase('fr-FR') || 'sans catégorie';
+export const categoryKey = (category: unknown) =>
+  String(category ?? '')
+    .trim()
+    .toLocaleLowerCase('fr-FR') || 'sans catégorie';
 
 export const PRICE_RANGES = [
   { key: '0-50', label: 'Moins de 50 €', min: 0, max: 50 },

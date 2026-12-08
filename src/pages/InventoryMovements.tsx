@@ -72,7 +72,10 @@ export default function InventoryMovements() {
 
   return (
     <>
-      <PageHeader title="Mouvements de stock" description="Chaque entrée et sortie de stock, la plus récente en premier." />
+      <PageHeader
+        title="Mouvements de stock"
+        description="Chaque entrée et sortie de stock, la plus récente en premier."
+      />
 
       {(movements.isError || products.isError) && (
         <Alert
@@ -91,7 +94,9 @@ export default function InventoryMovements() {
             </Button>
           }
         >
-          {movements.isError ? 'Les mouvements n’ont pas pu être chargés.' : 'Les noms des produits n’ont pas pu être chargés.'}
+          {movements.isError
+            ? 'Les mouvements n’ont pas pu être chargés.'
+            : 'Les noms des produits n’ont pas pu être chargés.'}
         </Alert>
       )}
 
@@ -139,7 +144,9 @@ export default function InventoryMovements() {
         />
       </Box>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 36, mb: 1 }}>
+      <Box
+        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 36, mb: 1 }}
+      >
         <Typography role="status" variant="body2" color="text.secondary">
           {filtersActive
             ? `${formatNumber(listed.length)} sur ${formatCount(all.length, 'mouvement', 'mouvements')}`
@@ -196,7 +203,10 @@ export default function InventoryMovements() {
                       {movement.type === 'IN' ? '+' : '−'}
                       {formatNumber(movement.quantity)}
                     </TableCell>
-                    <TableCell translate="no" sx={{ fontFamily: fontMono, fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>
+                    <TableCell
+                      translate="no"
+                      sx={{ fontFamily: fontMono, fontSize: '0.8125rem', whiteSpace: 'nowrap' }}
+                    >
                       {movement.reference || '—'}
                     </TableCell>
                     <TableCell sx={{ color: 'text.secondary', maxWidth: 280 }}>{movement.notes || '—'}</TableCell>

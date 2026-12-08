@@ -123,12 +123,7 @@ export const api = createApi({
         method: 'PATCH',
         body: order,
       }),
-      invalidatesTags: (_result, _error, { id }) => [
-        { type: 'Order', id },
-        'Order',
-        'Product',
-        'Movement',
-      ],
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Order', id }, 'Order', 'Product', 'Movement'],
     }),
     deleteOrder: builder.mutation<void, Id>({
       query: (id) => ({

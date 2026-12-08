@@ -140,7 +140,9 @@ export default function Products() {
             </Button>
           }
         >
-          {products.isError ? 'Les produits n’ont pas pu être chargés.' : 'Les noms des fournisseurs n’ont pas pu être chargés.'}
+          {products.isError
+            ? 'Les produits n’ont pas pu être chargés.'
+            : 'Les noms des fournisseurs n’ont pas pu être chargés.'}
         </Alert>
       )}
 
@@ -188,7 +190,9 @@ export default function Products() {
         </TextField>
       </Box>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 36, mb: 1 }}>
+      <Box
+        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 36, mb: 1 }}
+      >
         <Typography role="status" variant="body2" color="text.secondary">
           {filtersActive
             ? `${formatNumber(visible.length)} sur ${formatCount(productList.length, 'produit', 'produits')}`
@@ -206,7 +210,9 @@ export default function Products() {
           productList.length === 0 ? (
             <EmptyState
               title="Aucun produit"
-              description={isAdmin ? 'Ajoutez un premier produit pour suivre son stock.' : 'Le catalogue est vide pour le moment.'}
+              description={
+                isAdmin ? 'Ajoutez un premier produit pour suivre son stock.' : 'Le catalogue est vide pour le moment.'
+              }
               action={
                 isAdmin && (
                   <Button variant="outlined" startIcon={<Add />} onClick={() => openForm(null)}>

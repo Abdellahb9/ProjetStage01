@@ -21,7 +21,9 @@ describe('security headers in vercel.json', () => {
 
   it('allows each inline script of index.html by its hash', () => {
     // Edit the theme script in index.html → copy the new hash printed below into vercel.json.
-    const scriptSrc = (header('Content-Security-Policy') ?? '').split(';').find((d) => d.trim().startsWith('script-src'));
+    const scriptSrc = (header('Content-Security-Policy') ?? '')
+      .split(';')
+      .find((d) => d.trim().startsWith('script-src'));
     const inline = [...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
     expect(inline.length).toBeGreaterThan(0);
     for (const script of inline) {

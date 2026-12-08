@@ -112,7 +112,9 @@ export default function Orders() {
     <>
       <PageHeader
         title="Commandes"
-        description={isAdmin ? 'Toutes les commandes, leur montant et leur avancement.' : 'Vos commandes et leur avancement.'}
+        description={
+          isAdmin ? 'Toutes les commandes, leur montant et leur avancement.' : 'Vos commandes et leur avancement.'
+        }
         actions={
           <>
             <Button variant="outlined" startIcon={<Download />} onClick={handleExport} disabled={listed.length === 0}>
@@ -152,7 +154,9 @@ export default function Orders() {
         <TextField
           type="search"
           label="Rechercher"
-          placeholder={isAdmin ? 'N° de commande, client, fournisseur ou produit…' : 'N° de commande, fournisseur ou produit…'}
+          placeholder={
+            isAdmin ? 'N° de commande, client, fournisseur ou produit…' : 'N° de commande, fournisseur ou produit…'
+          }
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           slotProps={{
@@ -176,7 +180,9 @@ export default function Orders() {
         </TextField>
       </Box>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 36, mb: 1 }}>
+      <Box
+        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 36, mb: 1 }}
+      >
         <Typography role="status" variant="body2" color="text.secondary">
           {filtersActive
             ? `${formatNumber(listed.length)} sur ${formatCount(myOrders.length, 'commande', 'commandes')}`

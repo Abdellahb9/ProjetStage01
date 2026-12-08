@@ -25,11 +25,7 @@ export default function StatCard({ label, value, hint, tone = 'default' }: StatC
         <Typography variant="body2" color="text.secondary">
           {label}
         </Typography>
-        <Typography
-          component="p"
-          variant="h2"
-          sx={{ mt: 0.5, color: TONE_COLOR[tone], overflowWrap: 'anywhere' }}
-        >
+        <Typography component="p" variant="h2" sx={{ mt: 0.5, color: TONE_COLOR[tone], overflowWrap: 'anywhere' }}>
           {value}
         </Typography>
         {hint && (

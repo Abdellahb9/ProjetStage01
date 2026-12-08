@@ -1,6 +1,13 @@
 import { MenuItem, TextField } from '@mui/material';
 import type { OrderData } from '../../utils/api';
-import { formatCompactCurrency, formatCount, formatCurrency, formatMonth, formatNumber, formatSignedPercent } from '../../utils/format';
+import {
+  formatCompactCurrency,
+  formatCount,
+  formatCurrency,
+  formatMonth,
+  formatNumber,
+  formatSignedPercent,
+} from '../../utils/format';
 import { monthlyOrderTotals, relativeChange } from '../../utils/stats';
 import type { Datum } from '../../utils/stats';
 import { BarList, ChartPanel, ColumnChart } from '../charts';
@@ -21,7 +28,17 @@ function historyMonths(orders: OrderData[], now = new Date()): number {
 
 const shortMonth = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' });
 
-export default function OrdersTab({ orders, period, onPeriod, isAdmin }: { orders: OrderData[]; period: number; onPeriod: (value: number) => void; isAdmin: boolean }) {
+export default function OrdersTab({
+  orders,
+  period,
+  onPeriod,
+  isAdmin,
+}: {
+  orders: OrderData[];
+  period: number;
+  onPeriod: (value: number) => void;
+  isAdmin: boolean;
+}) {
   const months = period === 0 ? historyMonths(orders) : period;
   const monthly = monthlyOrderTotals(orders, months);
   const firstKey = monthly[0]?.key ?? '';
@@ -62,7 +79,11 @@ export default function OrdersTab({ orders, period, onPeriod, isAdmin }: { order
       </FilterRow>
 
       <KpiRow label="Chiffres des commandes">
-        <StatCard label="Commandes passées" value={formatNumber(inPeriod.length)} hint={`Sur ${formatCount(months, 'mois', 'mois')}`} />
+        <StatCard
+          label="Commandes passées"
+          value={formatNumber(inPeriod.length)}
+          hint={`Sur ${formatCount(months, 'mois', 'mois')}`}
+        />
         <StatCard label="Montant total" value={formatCurrency(total, { whole: true })} hint="Hors commandes annulées" />
         <StatCard label="Moyenne mensuelle" value={formatCurrency(total / months, { whole: true })} />
         <StatCard
@@ -99,7 +120,11 @@ export default function OrdersTab({ orders, period, onPeriod, isAdmin }: { order
           description={`Commandes créées sur la période. ${scope}.`}
           table={tableOf(byStatus, 'Statut', 'Commandes', formatNumber)}
         >
-          <BarList data={byStatus} label="Nombre de commandes par statut" formatValue={(v) => formatCount(v, 'commande', 'commandes')} />
+          <BarList
+            data={byStatus}
+            label="Nombre de commandes par statut"
+            formatValue={(v) => formatCount(v, 'commande', 'commandes')}
+          />
         </ChartPanel>
       </ChartGrid>
     </>

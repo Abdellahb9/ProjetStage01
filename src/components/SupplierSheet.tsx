@@ -1,4 +1,16 @@
-import { Box, Button, Divider, IconButton, Link, List, ListItem, ListItemButton, MenuItem, TextField, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  Divider,
+  IconButton,
+  Link,
+  List,
+  ListItem,
+  ListItemButton,
+  MenuItem,
+  TextField,
+  Typography,
+} from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import Close from '@mui/icons-material/Close';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
@@ -18,7 +30,15 @@ interface SupplierSheetProps {
 }
 
 /** The supplier's details, its products and its admin actions, in a side panel. */
-export default function SupplierSheet({ supplier, products, statusSaving, onStatusChange, onDelete, onClose, titleId }: SupplierSheetProps) {
+export default function SupplierSheet({
+  supplier,
+  products,
+  statusSaving,
+  onStatusChange,
+  onDelete,
+  onClose,
+  titleId,
+}: SupplierSheetProps) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 3, pb: 2 }}>
@@ -45,7 +65,9 @@ export default function SupplierSheet({ supplier, products, statusSaving, onStat
           </DetailRow>
           <DetailRow label="Adresse">{supplier.address || '—'}</DetailRow>
           <DetailRow label="Note">{formatRating(supplier.rating)}</DetailRow>
-          <DetailRow label="Délai de livraison">{formatCount(Number(supplier.leadTime) || 0, 'jour', 'jours')}</DetailRow>
+          <DetailRow label="Délai de livraison">
+            {formatCount(Number(supplier.leadTime) || 0, 'jour', 'jours')}
+          </DetailRow>
         </Box>
       </Box>
 
@@ -94,7 +116,13 @@ export default function SupplierSheet({ supplier, products, statusSaving, onStat
             </MenuItem>
           ))}
         </TextField>
-        <Button color="error" variant="outlined" startIcon={<DeleteOutline />} onClick={onDelete} sx={{ justifySelf: 'start' }}>
+        <Button
+          color="error"
+          variant="outlined"
+          startIcon={<DeleteOutline />}
+          onClick={onDelete}
+          sx={{ justifySelf: 'start' }}
+        >
           Supprimer le fournisseur
         </Button>
       </Box>

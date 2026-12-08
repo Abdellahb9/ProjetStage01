@@ -97,7 +97,13 @@ describe('validateOrderForm', () => {
   it('flags missing details, a past date, a bad quantity and no product', () => {
     expect(
       validateOrderForm(
-        { ...valid, customerName: '', supplierId: '', expectedDate: '2026-12-01', items: [{ productId: '', quantity: '1' }] },
+        {
+          ...valid,
+          customerName: '',
+          supplierId: '',
+          expectedDate: '2026-12-01',
+          items: [{ productId: '', quantity: '1' }],
+        },
         '2026-12-08',
       ),
     ).toEqual({
@@ -106,7 +112,9 @@ describe('validateOrderForm', () => {
       expectedDate: 'Choisissez une date à partir d’aujourd’hui.',
       items: expect.any(String),
     });
-    expect(validateOrderForm({ ...valid, items: [{ productId: '1', quantity: '0' }] }, '2026-12-08').itemQuantity).toEqual({
+    expect(
+      validateOrderForm({ ...valid, items: [{ productId: '1', quantity: '0' }] }, '2026-12-08').itemQuantity,
+    ).toEqual({
       0: expect.any(String),
     });
   });

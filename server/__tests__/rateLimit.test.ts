@@ -54,14 +54,27 @@ describe('rate limits in the API', () => {
   beforeEach(async () => {
     const passwordHash = await hashPassword('admin123');
     const seed: Record<string, Item[]> = {
-      users: [{ id: '1', username: 'admin', email: 'admin@inventory.com', role: 'admin', createdAt: '2025-01-01', passwordHash }],
+      users: [
+        {
+          id: '1',
+          username: 'admin',
+          email: 'admin@inventory.com',
+          role: 'admin',
+          createdAt: '2025-01-01',
+          passwordHash,
+        },
+      ],
       products: [{ id: '1', name: 'Laptop', quantity: 5 }],
     };
     store = new KeyValueStore(new MemoryClient(), () => seed);
     limits = { signIn: memoryRateLimit(2, 600), write: memoryRateLimit(2, 60) };
   });
 
-  const call = (method: string, path: string, { body, token, from = '203.0.113.7' }: { body?: unknown; token?: string; from?: string } = {}) => {
+  const call = (
+    method: string,
+    path: string,
+    { body, token, from = '203.0.113.7' }: { body?: unknown; token?: string; from?: string } = {},
+  ) => {
     const headers: Record<string, string> = { 'x-forwarded-for': from };
     if (token) headers.Authorization = `Bearer ${token}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -75,13 +88,20 @@ describe('rate limits in the API', () => {
     expect((await call('POST', '/api/auth/login', { body: wrong })).status).toBe(401);
 
     // Even the right password is refused until the window ends.
-    const blocked = await call('POST', '/api/auth/login', { body: { email: 'admin@inventory.com', password: 'admin123' } });
+    const blocked = await call('POST', '/api/auth/login', {
+      body: { email: 'admin@inventory.com', password: 'admin123' },
+    });
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get('Retry-After')).toBe('600');
-    expect(((await blocked.json()) as { error: string }).error).toMatch(/^Trop de tentatives de connexion\. Réessayez dans 10\u00A0min\.$/);
+    expect(((await blocked.json()) as { error: string }).error).toMatch(
+      /^Trop de tentatives de connexion\. Réessayez dans 10\u00A0min\.$/,
+    );
 
     // Sign-up counts too; another address is not affected.
-    expect((await call('POST', '/api/auth/signup', { body: { username: 'x', email: 'x@y.ma', password: 'secret1' } })).status).toBe(429);
+    expect(
+      (await call('POST', '/api/auth/signup', { body: { username: 'x', email: 'x@y.ma', password: 'secret1' } }))
+        .status,
+    ).toBe(429);
     expect((await call('POST', '/api/auth/login', { body: wrong, from: '198.51.100.2' })).status).toBe(401);
   });
 

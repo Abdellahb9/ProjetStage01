@@ -43,7 +43,11 @@ export default function Statistics() {
     <>
       <PageHeader
         title="Statistiques"
-        description={isAdmin ? 'Le stock, les commandes et les fournisseurs en chiffres.' : 'Le stock et vos commandes en chiffres.'}
+        description={
+          isAdmin
+            ? 'Le stock, les commandes et les fournisseurs en chiffres.'
+            : 'Le stock et vos commandes en chiffres.'
+        }
       />
 
       {queries.some((q) => q.isError) && (
@@ -67,7 +71,13 @@ export default function Statistics() {
         sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
       >
         {tabs.map((t) => (
-          <Tab key={t.value} value={t.value} label={t.label} id={`${idPrefix}-tab-${t.value}`} aria-controls={`${idPrefix}-panel`} />
+          <Tab
+            key={t.value}
+            value={t.value}
+            label={t.label}
+            id={`${idPrefix}-tab-${t.value}`}
+            aria-controls={`${idPrefix}-panel`}
+          />
         ))}
       </Tabs>
 
@@ -75,9 +85,7 @@ export default function Statistics() {
         <Typography component="h2" sx={visuallyHidden}>
           {tabs.find((t) => t.value === tab)?.label}
         </Typography>
-        {tab === 'stock' && (
-          <StockTab products={productList} category={category} onCategory={setCategory} />
-        )}
+        {tab === 'stock' && <StockTab products={productList} category={category} onCategory={setCategory} />}
         {tab === 'commandes' && (
           <OrdersTab
             orders={orderList}
@@ -86,7 +94,9 @@ export default function Statistics() {
             isAdmin={isAdmin}
           />
         )}
-        {tab === 'fournisseurs' && isAdmin && <SuppliersTab suppliers={suppliers.data ?? []} products={products.data ?? []} />}
+        {tab === 'fournisseurs' && isAdmin && (
+          <SuppliersTab suppliers={suppliers.data ?? []} products={products.data ?? []} />
+        )}
       </Box>
     </>
   );

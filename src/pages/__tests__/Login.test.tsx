@@ -9,10 +9,24 @@ import type { AuthContextType } from '../../contexts/useAuth';
 import type { LoginCredentials, User } from '../../utils/auth';
 import Login from '../Login';
 
-const ADMIN: User = { id: '1', username: 'admin', email: 'admin@inventory.com', role: 'admin', createdAt: '2025-01-01' };
+const ADMIN: User = {
+  id: '1',
+  username: 'admin',
+  email: 'admin@inventory.com',
+  role: 'admin',
+  createdAt: '2025-01-01',
+};
 
 /** Minimal auth state: login() accepts admin123 and rejects anything else. */
-function TestAuth({ children, onLogin, sessionError = null }: { children: ReactNode; onLogin: jest.Mock; sessionError?: string | null }) {
+function TestAuth({
+  children,
+  onLogin,
+  sessionError = null,
+}: {
+  children: ReactNode;
+  onLogin: jest.Mock;
+  sessionError?: string | null;
+}) {
   const [user, setUser] = useState<User | null>(null);
   const value: AuthContextType = {
     user,

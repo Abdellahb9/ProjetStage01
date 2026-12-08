@@ -48,7 +48,10 @@ class ErrorBoundary extends Component<Props, State> {
     if (this.props.fallback) return this.props.fallback;
 
     return (
-      <Box component="main" sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60dvh', p: 3 }}>
+      <Box
+        component="main"
+        sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60dvh', p: 3 }}
+      >
         <Paper variant="outlined" sx={{ p: 4, maxWidth: 600, width: '100%' }}>
           <Alert severity="error" sx={{ mb: 3 }}>
             <AlertTitle>Cette page n’a pas pu s’afficher</AlertTitle>

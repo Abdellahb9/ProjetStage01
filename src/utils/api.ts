@@ -95,17 +95,19 @@ export function calculateOrderTotal(items: OrderItem[]): number {
 
 export function transformOrderData(order: OrderData, products: ProductData[]): OrderData {
   // Fix missing order item fields from product data
-  const fixedItems = order.items.map(item => {
-    if (!item.productId || item.name === '' || item.unitPrice === 0) {
-      const product = products.find(p => sameId(p.id, item.productId));
-      if (product) {
-        return populateOrderItemFromProduct(item, product);
+  const fixedItems = order.items
+    .map((item) => {
+      if (!item.productId || item.name === '' || item.unitPrice === 0) {
+        const product = products.find((p) => sameId(p.id, item.productId));
+        if (product) {
+          return populateOrderItemFromProduct(item, product);
+        }
+        // Remove items with null productId
+        return null;
       }
-      // Remove items with null productId
-      return null;
-    }
-    return item;
-  }).filter((item): item is OrderItem => item !== null);
+      return item;
+    })
+    .filter((item): item is OrderItem => item !== null);
 
   // Recalculate totalAmount
   const totalAmount = calculateOrderTotal(fixedItems);
@@ -118,5 +120,5 @@ export function transformOrderData(order: OrderData, products: ProductData[]): O
 }
 
 export function calculateSupplierProductsCount(supplierId: Id, products: ProductData[]): number {
-  return products.filter(p => sameId(p.supplierId, supplierId)).length;
+  return products.filter((p) => sameId(p.supplierId, supplierId)).length;
 }

@@ -121,7 +121,11 @@ export default function Suppliers() {
         title="Fournisseurs"
         description={'Les partenaires qui livrent le stock\u00A0: leurs coordonnées, leurs délais et leur statut.'}
         actions={
-          <Button variant="contained" startIcon={<Add />} onClick={() => setForm((prev) => ({ open: true, key: prev.key + 1 }))}>
+          <Button
+            variant="contained"
+            startIcon={<Add />}
+            onClick={() => setForm((prev) => ({ open: true, key: prev.key + 1 }))}
+          >
             Ajouter un fournisseur
           </Button>
         }
@@ -151,9 +155,18 @@ export default function Suppliers() {
       <Box
         component="section"
         aria-label="Chiffres clés"
-        sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 2, mb: 3 }}
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
+          gap: 2,
+          mb: 3,
+        }}
       >
-        <StatCard label="Fournisseurs" value={formatNumber(supplierList.length)} hint={formatCount(active, 'actif', 'actifs')} />
+        <StatCard
+          label="Fournisseurs"
+          value={formatNumber(supplierList.length)}
+          hint={formatCount(active, 'actif', 'actifs')}
+        />
         <StatCard
           label="À surveiller"
           value={formatNumber(toWatch)}
@@ -174,7 +187,11 @@ export default function Suppliers() {
             title="Aucun fournisseur"
             description="Ajoutez un fournisseur pour pouvoir lui rattacher des produits."
             action={
-              <Button variant="outlined" startIcon={<Add />} onClick={() => setForm((prev) => ({ open: true, key: prev.key + 1 }))}>
+              <Button
+                variant="outlined"
+                startIcon={<Add />}
+                onClick={() => setForm((prev) => ({ open: true, key: prev.key + 1 }))}
+              >
                 Ajouter un fournisseur
               </Button>
             }

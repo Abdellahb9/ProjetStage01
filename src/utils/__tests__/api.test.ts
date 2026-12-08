@@ -1,9 +1,4 @@
-import {
-  calculateOrderTotal,
-  calculateSupplierProductsCount,
-  sameId,
-  transformOrderData,
-} from '../api';
+import { calculateOrderTotal, calculateSupplierProductsCount, sameId, transformOrderData } from '../api';
 import type { OrderData, ProductData } from '../api';
 
 const product = (overrides: Partial<ProductData>): ProductData => ({

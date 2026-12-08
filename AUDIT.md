@@ -8,43 +8,43 @@ Each item has an ID. Problems are `P-…`, improvements are `I-…`. Tell me whi
 
 ## The project in short
 
-| | |
-|---|---|
-| App | Single-page app: React 19, TypeScript 5.8, Vite 7, MUI 7, Redux Toolkit Query, React Router 7 |
-| API | Vercel Functions in `api/` that call `server/rest.ts`. Data is in Upstash Redis, seeded from `db.json`. Without Redis the API serves `db.json` read-only and refuses writes with a 503 |
-| Local API | json-server on port 3001, behind the Vite proxy |
-| Tests | Jest 29: browser tests (jsdom) and API tests (node) |
-| Node | `engines` is `24.x`; checked with Node 24.3 and npm 11.4 |
-| Vercel config | `vercel.json`: the functions include `db.json`, and every path except `/api/…` serves `index.html` |
+|               |                                                                                                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App           | Single-page app: React 19, TypeScript 5.8, Vite 7, MUI 7, Redux Toolkit Query, React Router 7                                                                                          |
+| API           | Vercel Functions in `api/` that call `server/rest.ts`. Data is in Upstash Redis, seeded from `db.json`. Without Redis the API serves `db.json` read-only and refuses writes with a 503 |
+| Local API     | json-server on port 3001, behind the Vite proxy                                                                                                                                        |
+| Tests         | Jest 29: browser tests (jsdom) and API tests (node)                                                                                                                                    |
+| Node          | `engines` is `24.x`; checked with Node 24.3 and npm 11.4                                                                                                                               |
+| Vercel config | `vercel.json`: the functions include `db.json`, and every path except `/api/…` serves `index.html`                                                                                     |
 
 ## Results of the checks
 
 All commands ran after deleting `node_modules`.
 
-| Check | Result |
-|---|---|
-| `npm ci` | OK: 677 packages in 116 s. Warnings: 5 deprecated packages from the Jest 29 chain (`inflight`, `glob@7`, `abab`, `domexception`, `whatwg-encoding`) and `eslint@9.39.5`, which npm says is no longer supported |
-| `npm run build` | OK, no warnings |
-| `npm run lint` | OK: 0 errors, 0 warnings |
-| `npm run type-check` | OK: 0 errors |
-| `npm test` | OK: 11 suites, 70 tests passed |
-| `npm audit` | 19 moderate, 0 high, 0 critical. All are in development tools (the Jest 29 chain), none in the shipped app |
-| `npm audit --omit=dev` | 0 vulnerabilities |
-| Secrets search | No keys, tokens or private keys in the files or the git history. The only env file ever committed is `.env.example`, which holds names only. The demo passwords are in the code on purpose (see P-02) |
-| Import case check | 195 relative imports in 75 files, all match the file names exactly (Vercel builds on Linux, where case matters) |
-| Layout at 375, 768 and 1280 px | No horizontal page scroll. Wide tables scroll inside their own box |
+| Check                          | Result                                                                                                                                                                                                         |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`                       | OK: 677 packages in 116 s. Warnings: 5 deprecated packages from the Jest 29 chain (`inflight`, `glob@7`, `abab`, `domexception`, `whatwg-encoding`) and `eslint@9.39.5`, which npm says is no longer supported |
+| `npm run build`                | OK, no warnings                                                                                                                                                                                                |
+| `npm run lint`                 | OK: 0 errors, 0 warnings                                                                                                                                                                                       |
+| `npm run type-check`           | OK: 0 errors                                                                                                                                                                                                   |
+| `npm test`                     | OK: 11 suites, 70 tests passed                                                                                                                                                                                 |
+| `npm audit`                    | 19 moderate, 0 high, 0 critical. All are in development tools (the Jest 29 chain), none in the shipped app                                                                                                     |
+| `npm audit --omit=dev`         | 0 vulnerabilities                                                                                                                                                                                              |
+| Secrets search                 | No keys, tokens or private keys in the files or the git history. The only env file ever committed is `.env.example`, which holds names only. The demo passwords are in the code on purpose (see P-02)          |
+| Import case check              | 195 relative imports in 75 files, all match the file names exactly (Vercel builds on Linux, where case matters)                                                                                                |
+| Layout at 375, 768 and 1280 px | No horizontal page scroll. Wide tables scroll inside their own box                                                                                                                                             |
 
 ### Bundle size (production build)
 
-| Chunk | Size | Gzip |
-|---|---|---|
-| mui | 358.8 kB | 110.4 kB |
-| vendor | 209.0 kB | 65.2 kB |
-| index (app shell) | 74.3 kB | 25.7 kB |
-| router | 52.0 kB | 18.4 kB |
-| redux | 35.1 kB | 13.2 kB |
-| Largest page (Orders) | 15.3 kB | 5.8 kB |
-| CSS | 8.9 kB | 1.2 kB |
+| Chunk                 | Size     | Gzip     |
+| --------------------- | -------- | -------- |
+| mui                   | 358.8 kB | 110.4 kB |
+| vendor                | 209.0 kB | 65.2 kB  |
+| index (app shell)     | 74.3 kB  | 25.7 kB  |
+| router                | 52.0 kB  | 18.4 kB  |
+| redux                 | 35.1 kB  | 13.2 kB  |
+| Largest page (Orders) | 15.3 kB  | 5.8 kB   |
+| CSS                   | 8.9 kB   | 1.2 kB   |
 
 About 272 kB of gzipped JavaScript in all. The home page loads about 233 kB of it. There are 48 font files (IBM Plex subsets); the browser downloads only the ones a page uses.
 
@@ -52,16 +52,16 @@ About 272 kB of gzipped JavaScript in all. The home page loads about 233 kB of i
 
 Lighthouse 13.7 with the local Chrome, run against `vite preview` (port 4173) and json-server. The signed-in pages were measured with the demo admin account. "Mobile" is Lighthouse's default throttled phone.
 
-| Page | Device | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |
-|---|---|---|---|---|---|---|---|---|
-| `/` | mobile | **70** | 100 | 100 | 92 | 3.8 s | 770 ms | 0 |
-| `/` | desktop | 100 | 100 | 100 | 92 | 0.8 s | 10 ms | 0 |
-| `/login` | mobile | **70** | 100 | 100 | 92 | 3.6 s | 880 ms | 0 |
-| `/login` | desktop | 100 | 100 | 100 | 92 | 0.8 s | 10 ms | 0 |
-| `/app` | mobile | 84 | 100 | 100 | 92 | 1.7 s | 610 ms | 0 |
-| `/app` | desktop | 100 | **96** | 100 | 92 | 0.5 s | 10 ms | 0 |
-| `/app/products` | mobile | 81 | 100 | 100 | 92 | 1.9 s | 780 ms | 0 |
-| `/app/products` | desktop | 100 | **97** | 100 | 92 | 0.5 s | 40 ms | 0 |
+| Page            | Device  | Performance | Accessibility | Best practices | SEO | LCP   | TBT    | CLS |
+| --------------- | ------- | ----------- | ------------- | -------------- | --- | ----- | ------ | --- |
+| `/`             | mobile  | **70**      | 100           | 100            | 92  | 3.8 s | 770 ms | 0   |
+| `/`             | desktop | 100         | 100           | 100            | 92  | 0.8 s | 10 ms  | 0   |
+| `/login`        | mobile  | **70**      | 100           | 100            | 92  | 3.6 s | 880 ms | 0   |
+| `/login`        | desktop | 100         | 100           | 100            | 92  | 0.8 s | 10 ms  | 0   |
+| `/app`          | mobile  | 84          | 100           | 100            | 92  | 1.7 s | 610 ms | 0   |
+| `/app`          | desktop | 100         | **96**        | 100            | 92  | 0.5 s | 10 ms  | 0   |
+| `/app/products` | mobile  | 81          | 100           | 100            | 92  | 1.9 s | 780 ms | 0   |
+| `/app/products` | desktop | 100         | **97**        | 100            | 92  | 0.5 s | 40 ms  | 0   |
 
 Notes:
 
@@ -223,24 +223,24 @@ Notes:
 
 Effort: **S** = under an hour, **M** = a few hours, **L** = a day or more.
 
-| ID | What | Why | Effort | Ask first? |
-|---|---|---|---|---|
-| I-01 | Real sign-in on the server: accounts stored in Redis with hashed passwords, a signed token, and the API checks it on every write; admin-only data needs the admin role | Fixes P-01, P-02 and P-03 for real. Without it, a public deployment can be wiped by anyone | L | **Yes:** big change, new secret env var |
-| I-02 | Security headers in `vercel.json` (CSP, nosniff, Referrer-Policy, Permissions-Policy, frame-ancestors) | Fixes P-04. Expected on any professional site | S | No |
-| I-03 | "Page introuvable" page | Fixes P-05 | S | No |
-| I-04 | Sharing and search: Open Graph and Twitter tags, a 1200×630 preview image, `robots.txt` (fixes P-11), `sitemap.xml` with the public pages only (`/`, `/login`, `/signup`), and `/app` kept out of search results | A good preview card when the link is shared; SEO 100 | S–M | No |
-| I-05 | Logo and favicon as SVG or a small WebP (a few kB), plus a 180 px `apple-touch-icon` | Fixes P-07; about 160 kB less to download | S | No |
-| I-06 | Faster public pages: remove the fake waits (P-09), and load the store and data layer only inside `/app` | Fixes P-06; aim for mobile Performance 90+ | M | No |
-| I-07 | Prettier with `format` and `format:check` scripts, then one formatting commit | One consistent code style. The formatting commit will touch most files | M | No, but it is a large diff |
-| I-08 | A `start` script (`vite preview`) | Common convention; Vercel does not need it | S | No |
-| I-09 | Split the largest pages into smaller parts (table, filters, dialogs): Orders 463 lines, Suppliers 411, Statistics 378, Products 377 | Easier to read and change | M | No, but it touches the main pages |
-| I-10 | Remove the unused API code and handle the supplier product count (P-12, P-13) | Less code, no silent errors | S | Yes, it removes code |
-| I-11 | Delete or archive the old documents (P-15) | The repo says one consistent thing | S | Yes |
-| I-12 | Believable demo data in `db.json` (P-10) | The demo looks professional from the first screen | S | **Yes:** replaces content |
-| I-13 | Jest 30 and the matching `ts-jest` and `jest-environment-jsdom` (P-16) | Clears the 19 advisories and the install warnings | M | **Yes:** major upgrade |
-| I-14 | ESLint 10 and its plugins (P-16) | ESLint 9 is no longer supported | S–M | **Yes:** major upgrade |
-| I-15 | Limit how many writes one visitor can make per minute (Upstash rate limit) | Stops scripted abuse of the API, even before I-01 | S–M | **Yes:** new dependency |
-| I-16 | GitHub Actions that run lint, type-check, tests and build on every push | Catches problems before a deploy | S | No |
+| ID   | What                                                                                                                                                                                                             | Why                                                                                        | Effort | Ask first?                              |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------ | --------------------------------------- |
+| I-01 | Real sign-in on the server: accounts stored in Redis with hashed passwords, a signed token, and the API checks it on every write; admin-only data needs the admin role                                           | Fixes P-01, P-02 and P-03 for real. Without it, a public deployment can be wiped by anyone | L      | **Yes:** big change, new secret env var |
+| I-02 | Security headers in `vercel.json` (CSP, nosniff, Referrer-Policy, Permissions-Policy, frame-ancestors)                                                                                                           | Fixes P-04. Expected on any professional site                                              | S      | No                                      |
+| I-03 | "Page introuvable" page                                                                                                                                                                                          | Fixes P-05                                                                                 | S      | No                                      |
+| I-04 | Sharing and search: Open Graph and Twitter tags, a 1200×630 preview image, `robots.txt` (fixes P-11), `sitemap.xml` with the public pages only (`/`, `/login`, `/signup`), and `/app` kept out of search results | A good preview card when the link is shared; SEO 100                                       | S–M    | No                                      |
+| I-05 | Logo and favicon as SVG or a small WebP (a few kB), plus a 180 px `apple-touch-icon`                                                                                                                             | Fixes P-07; about 160 kB less to download                                                  | S      | No                                      |
+| I-06 | Faster public pages: remove the fake waits (P-09), and load the store and data layer only inside `/app`                                                                                                          | Fixes P-06; aim for mobile Performance 90+                                                 | M      | No                                      |
+| I-07 | Prettier with `format` and `format:check` scripts, then one formatting commit                                                                                                                                    | One consistent code style. The formatting commit will touch most files                     | M      | No, but it is a large diff              |
+| I-08 | A `start` script (`vite preview`)                                                                                                                                                                                | Common convention; Vercel does not need it                                                 | S      | No                                      |
+| I-09 | Split the largest pages into smaller parts (table, filters, dialogs): Orders 463 lines, Suppliers 411, Statistics 378, Products 377                                                                              | Easier to read and change                                                                  | M      | No, but it touches the main pages       |
+| I-10 | Remove the unused API code and handle the supplier product count (P-12, P-13)                                                                                                                                    | Less code, no silent errors                                                                | S      | Yes, it removes code                    |
+| I-11 | Delete or archive the old documents (P-15)                                                                                                                                                                       | The repo says one consistent thing                                                         | S      | Yes                                     |
+| I-12 | Believable demo data in `db.json` (P-10)                                                                                                                                                                         | The demo looks professional from the first screen                                          | S      | **Yes:** replaces content               |
+| I-13 | Jest 30 and the matching `ts-jest` and `jest-environment-jsdom` (P-16)                                                                                                                                           | Clears the 19 advisories and the install warnings                                          | M      | **Yes:** major upgrade                  |
+| I-14 | ESLint 10 and its plugins (P-16)                                                                                                                                                                                 | ESLint 9 is no longer supported                                                            | S–M    | **Yes:** major upgrade                  |
+| I-15 | Limit how many writes one visitor can make per minute (Upstash rate limit)                                                                                                                                       | Stops scripted abuse of the API, even before I-01                                          | S–M    | **Yes:** new dependency                 |
+| I-16 | GitHub Actions that run lint, type-check, tests and build on every push                                                                                                                                          | Catches problems before a deploy                                                           | S      | No                                      |
 
 Not suggested now: MUI 9, Vite 8 and TypeScript 7 exist, but MUI 7, Vite 7 and TypeScript 5.8 are supported and work. Moving to them is a large, risky change with no gain for users, so I would wait.
 

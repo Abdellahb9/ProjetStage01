@@ -85,12 +85,19 @@ export default function Login() {
           </Typography>
           <Stack spacing={1}>
             {DEMO_ACCOUNTS.map((account) => (
-              <Box key={account.email} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+              <Box
+                key={account.email}
+                sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
+              >
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="body2" sx={{ fontWeight: 500 }}>
                     {account.role}
                   </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ fontFamily: fontMono, overflowWrap: 'anywhere' }}>
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ fontFamily: fontMono, overflowWrap: 'anywhere' }}
+                  >
                     {account.email} / {account.password}
                   </Typography>
                 </Box>

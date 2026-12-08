@@ -31,12 +31,26 @@ interface OrderSheetProps {
 }
 
 /** An order's details and lines in a side panel; admins change its status here. */
-export default function OrderSheet({ order, supplierName, canEditStatus, statusSaving, onStatusChange, onClose, titleId }: OrderSheetProps) {
+export default function OrderSheet({
+  order,
+  supplierName,
+  canEditStatus,
+  statusSaving,
+  onStatusChange,
+  onClose,
+  titleId,
+}: OrderSheetProps) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 3, pb: 2 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography id={titleId} variant="h5" component="h2" translate="no" sx={{ fontFamily: fontMono, fontWeight: 500, overflowWrap: 'anywhere' }}>
+          <Typography
+            id={titleId}
+            variant="h5"
+            component="h2"
+            translate="no"
+            sx={{ fontFamily: fontMono, fontWeight: 500, overflowWrap: 'anywhere' }}
+          >
             {order.orderNumber}
           </Typography>
           <StatusChip status={order.status} sx={{ mt: 1 }} />
@@ -95,12 +109,22 @@ export default function OrderSheet({ order, supplierName, canEditStatus, statusS
           </TableBody>
           <TableFooter>
             <TableRow>
-              <TableCell sx={{ pl: 3, color: 'text.primary', fontWeight: 600, fontSize: '0.9375rem', borderBottom: 0 }} colSpan={2}>
+              <TableCell
+                sx={{ pl: 3, color: 'text.primary', fontWeight: 600, fontSize: '0.9375rem', borderBottom: 0 }}
+                colSpan={2}
+              >
                 Total
               </TableCell>
               <TableCell
                 align="right"
-                sx={{ pr: 3, color: 'text.primary', fontWeight: 600, fontSize: '0.9375rem', whiteSpace: 'nowrap', borderBottom: 0 }}
+                sx={{
+                  pr: 3,
+                  color: 'text.primary',
+                  fontWeight: 600,
+                  fontSize: '0.9375rem',
+                  whiteSpace: 'nowrap',
+                  borderBottom: 0,
+                }}
               >
                 {formatCurrency(order.totalAmount)}
               </TableCell>

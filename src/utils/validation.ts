@@ -62,7 +62,8 @@ export function validateSupplierForm(values: SupplierFormValues): FormErrors<Sup
   const errors: FormErrors<SupplierFormValues> = {};
   if (isBlank(values.name)) errors.name = 'Indiquez le nom du fournisseur.';
   if (isBlank(values.email)) errors.email = 'Indiquez une adresse e-mail.';
-  else if (!isValidEmail(values.email)) errors.email = 'Cette adresse e-mail n’est pas valide (exemple\u00A0: contact@societe.ma).';
+  else if (!isValidEmail(values.email))
+    errors.email = 'Cette adresse e-mail n’est pas valide (exemple\u00A0: contact@societe.ma).';
   const rating = toNumber(values.rating);
   if (!(rating >= 0 && rating <= 5)) errors.rating = 'Indiquez une note entre 0 et 5.';
   if (!isWholeAtLeastZero(values.leadTime)) errors.leadTime = 'Indiquez un nombre de jours entier, 0 ou plus.';

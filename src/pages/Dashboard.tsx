@@ -1,14 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemText,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, List, ListItem, ListItemButton, ListItemText, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import SouthWest from '@mui/icons-material/SouthWest';
 import NorthEast from '@mui/icons-material/NorthEast';
@@ -16,13 +7,7 @@ import { useAuth } from '../contexts/useAuth';
 import { useGetMovementsQuery, useGetOrdersQuery, useGetProductsQuery, useGetSuppliersQuery } from '../store/api';
 import { calculateSupplierProductsCount, transformOrderData } from '../utils/api';
 import { formatCount, formatCurrency, formatDate, formatNumber, formatPercent, formatRating } from '../utils/format';
-import {
-  isOpenOrder,
-  productsToReorder,
-  stockSummary,
-  unitsOnOpenOrders,
-  visibleOrders,
-} from '../utils/stats';
+import { isOpenOrder, productsToReorder, stockSummary, unitsOnOpenOrders, visibleOrders } from '../utils/stats';
 import { EmptyState, LoadingState, PageHeader, Panel, StatCard, StatusChip, StockGauge } from '../components/ui';
 import { fontMono } from '../theme';
 
@@ -94,7 +79,12 @@ export default function Dashboard() {
       <Box
         component="section"
         aria-label="Chiffres clés"
-        sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 2, mb: 3 }}
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
+          gap: 2,
+          mb: 3,
+        }}
       >
         <StatCard
           label="Produits au-dessus du seuil"
@@ -107,7 +97,11 @@ export default function Dashboard() {
           tone={toReorderCount > 0 ? 'warning' : 'success'}
           hint={summary.out > 0 ? `dont ${formatNumber(summary.out)} en rupture` : 'Aucune rupture'}
         />
-        <StatCard label="Valeur du stock" value={formatCurrency(summary.value, { whole: true })} hint="Prix × quantité en stock" />
+        <StatCard
+          label="Valeur du stock"
+          value={formatCurrency(summary.value, { whole: true })}
+          hint="Prix × quantité en stock"
+        />
         <StatCard
           label={isAdmin ? 'Commandes en cours' : 'Mes commandes en cours'}
           value={formatNumber(openOrders.length)}
@@ -115,7 +109,14 @@ export default function Dashboard() {
         />
       </Box>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 7fr) minmax(0, 5fr)' }, gap: 2, alignItems: 'start' }}>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 7fr) minmax(0, 5fr)' },
+          gap: 2,
+          alignItems: 'start',
+        }}
+      >
         <Panel
           title="À recommander"
           description="Produits au niveau de leur seuil de réapprovisionnement ou en dessous, les plus urgents d’abord."
@@ -206,7 +207,11 @@ export default function Dashboard() {
           {recentOrders.length === 0 ? (
             <EmptyState
               title="Aucune commande"
-              description={isAdmin ? 'Les commandes passées par les utilisateurs apparaîtront ici.' : 'Vos commandes apparaîtront ici.'}
+              description={
+                isAdmin
+                  ? 'Les commandes passées par les utilisateurs apparaîtront ici.'
+                  : 'Vos commandes apparaîtront ici.'
+              }
               action={
                 isAdmin ? undefined : (
                   <Button component={RouterLink} to="/app/orders" variant="outlined">
@@ -223,7 +228,10 @@ export default function Dashboard() {
                   to={`/app/orders?commande=${encodeURIComponent(String(order.id))}`}
                   end={<StatusChip status={order.status} />}
                 >
-                  <Typography translate="no" sx={{ fontFamily: fontMono, fontSize: '0.875rem', overflowWrap: 'anywhere' }}>
+                  <Typography
+                    translate="no"
+                    sx={{ fontFamily: fontMono, fontSize: '0.875rem', overflowWrap: 'anywhere' }}
+                  >
                     {order.orderNumber}
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -261,8 +269,8 @@ export default function Dashboard() {
                   >
                     <Typography sx={{ fontWeight: 500 }}>{supplier.name}</Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {formatCount(calculateSupplierProductsCount(supplier.id, productList), 'produit', 'produits')}, livraison en{' '}
-                      {formatCount(Number(supplier.leadTime) || 0, 'jour', 'jours')}
+                      {formatCount(calculateSupplierProductsCount(supplier.id, productList), 'produit', 'produits')},
+                      livraison en {formatCount(Number(supplier.leadTime) || 0, 'jour', 'jours')}
                     </Typography>
                   </LinkRow>
                 ))}

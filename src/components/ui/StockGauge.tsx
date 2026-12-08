@@ -27,7 +27,10 @@ export default function StockGauge({ quantity, reorderPoint = DEFAULT_REORDER_PO
 
   return (
     <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap' }}>
-      <Box component="span" sx={{ minWidth: '4ch', textAlign: 'right', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+      <Box
+        component="span"
+        sx={{ minWidth: '4ch', textAlign: 'right', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}
+      >
         {formatNumber(stock)}
       </Box>
       <Box
@@ -39,7 +42,15 @@ export default function StockGauge({ quantity, reorderPoint = DEFAULT_REORDER_PO
         aria-valuetext={`${formatNumber(stock)} en stock, seuil de réapprovisionnement ${formatNumber(threshold)}${warning ? ` : ${warning.toLowerCase()}` : ''}`}
         sx={{ position: 'relative', width, height: 8, borderRadius: 999, bgcolor: 'action.selected', flexShrink: 0 }}
       >
-        <Box sx={{ position: 'absolute', inset: 0, width: `${(stock / scale) * 100}%`, borderRadius: 'inherit', bgcolor: color }} />
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            width: `${(stock / scale) * 100}%`,
+            borderRadius: 'inherit',
+            bgcolor: color,
+          }}
+        />
         <Box
           aria-hidden
           sx={{

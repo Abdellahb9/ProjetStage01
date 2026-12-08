@@ -14,11 +14,11 @@ import type { OrderStatus, SupplierStatus } from './status';
 const ICONS: Record<OrderStatus | SupplierStatus, ReactElement> = {
   'En préparation': <Inventory2Outlined />,
   'En attente': <ScheduleOutlined />,
-  'Livré': <CheckCircleOutline />,
-  'Annulé': <CancelOutlined />,
-  'Actif': <CheckCircleOutline />,
-  'Surveillance': <ReportProblemOutlined />,
-  'Suspendu': <PauseCircleOutline />,
+  Livré: <CheckCircleOutline />,
+  Annulé: <CancelOutlined />,
+  Actif: <CheckCircleOutline />,
+  Surveillance: <ReportProblemOutlined />,
+  Suspendu: <PauseCircleOutline />,
 };
 
 interface StatusChipProps extends Omit<ChipProps, 'label' | 'color' | 'icon'> {

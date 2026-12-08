@@ -15,8 +15,22 @@ beforeAll(async () => {
 
 const seed = (): Record<string, Item[]> => ({
   users: [
-    { id: '1', username: 'admin', email: 'admin@inventory.com', role: 'admin', createdAt: '2025-01-01', passwordHash: adminHash },
-    { id: '2', username: 'user', email: 'user@inventory.com', role: 'user', createdAt: '2025-01-02', passwordHash: userHash },
+    {
+      id: '1',
+      username: 'admin',
+      email: 'admin@inventory.com',
+      role: 'admin',
+      createdAt: '2025-01-01',
+      passwordHash: adminHash,
+    },
+    {
+      id: '2',
+      username: 'user',
+      email: 'user@inventory.com',
+      role: 'user',
+      createdAt: '2025-01-02',
+      passwordHash: userHash,
+    },
   ],
   products: [{ id: '1', name: 'Laptop', quantity: 5 }],
   suppliers: [{ id: '1', name: 'Acme' }],
@@ -87,7 +101,13 @@ describe('sign-in routes', () => {
   it('signs in with the right password, without sending the hash back', async () => {
     const { status, body } = await signIn(store, ' Admin@Inventory.com ', 'admin123');
     expect(status).toBe(200);
-    expect(body.user).toEqual({ id: '1', username: 'admin', email: 'admin@inventory.com', role: 'admin', createdAt: '2025-01-01' });
+    expect(body.user).toEqual({
+      id: '1',
+      username: 'admin',
+      email: 'admin@inventory.com',
+      role: 'admin',
+      createdAt: '2025-01-01',
+    });
     expect(verifyToken(body.token!, SECRET)).toEqual({ id: '1', role: 'admin' });
   });
 

@@ -12,26 +12,24 @@ export default {
         '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/src/__mocks__/fileMock.ts',
       },
       transform: {
-        '^.+\\.(ts|tsx)$': ['ts-jest', {
-          tsconfig: {
-            jsx: 'react-jsx',
-            esModuleInterop: true,
-            allowSyntheticDefaultImports: true,
-            // vite/client declares image imports (logo.png) for the type check.
-            types: ['jest', '@testing-library/jest-dom', 'node', 'vite/client'],
-            lib: ['ES2022', 'DOM', 'DOM.Iterable'],
+        '^.+\\.(ts|tsx)$': [
+          'ts-jest',
+          {
+            tsconfig: {
+              jsx: 'react-jsx',
+              esModuleInterop: true,
+              allowSyntheticDefaultImports: true,
+              // vite/client declares image imports (logo.png) for the type check.
+              types: ['jest', '@testing-library/jest-dom', 'node', 'vite/client'],
+              lib: ['ES2022', 'DOM', 'DOM.Iterable'],
+            },
           },
-        }],
+        ],
       },
-      testMatch: [
-        '<rootDir>/src/**/__tests__/**/*.(ts|tsx)',
-        '<rootDir>/src/**/*.(test|spec).(ts|tsx)',
-      ],
+      testMatch: ['<rootDir>/src/**/__tests__/**/*.(ts|tsx)', '<rootDir>/src/**/*.(test|spec).(ts|tsx)'],
       moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
       testPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/dist/'],
-      transformIgnorePatterns: [
-        'node_modules/(?!(.*\\.mjs$|@mui|@emotion|@reduxjs))',
-      ],
+      transformIgnorePatterns: ['node_modules/(?!(.*\\.mjs$|@mui|@emotion|@reduxjs))'],
     },
     {
       displayName: 'api',
@@ -41,16 +39,19 @@ export default {
         '^(\\.{1,2}/.*)\\.js$': '$1',
       },
       transform: {
-        '^.+\\.ts$': ['ts-jest', {
-          tsconfig: {
-            module: 'commonjs',
-            moduleResolution: 'node',
-            esModuleInterop: true,
-            target: 'ES2022',
-            lib: ['ES2023'],
-            types: ['jest', 'node'],
+        '^.+\\.ts$': [
+          'ts-jest',
+          {
+            tsconfig: {
+              module: 'commonjs',
+              moduleResolution: 'node',
+              esModuleInterop: true,
+              target: 'ES2022',
+              lib: ['ES2023'],
+              types: ['jest', 'node'],
+            },
           },
-        }],
+        ],
       },
       testMatch: ['<rootDir>/server/**/__tests__/**/*.test.ts'],
       moduleFileExtensions: ['ts', 'js', 'json'],

@@ -168,7 +168,8 @@ export async function signup(
   const password = typeof fields.password === 'string' ? fields.password : '';
 
   if (!username || username.length > MAX_FIELD_LENGTH) throw new AuthError(400, 'Choisissez un nom d’utilisateur.');
-  if (!EMAIL_PATTERN.test(email) || email.length > MAX_FIELD_LENGTH) throw new AuthError(400, 'Cette adresse e-mail n’est pas valide.');
+  if (!EMAIL_PATTERN.test(email) || email.length > MAX_FIELD_LENGTH)
+    throw new AuthError(400, 'Cette adresse e-mail n’est pas valide.');
   if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_FIELD_LENGTH) {
     throw new AuthError(400, `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH}\u00A0caractères.`);
   }
@@ -179,8 +180,10 @@ export async function signup(
   const passwordHash = await hashPassword(password);
   let created: Item | undefined;
   await store.update('users', (users) => {
-    if (users.some((user) => sameText(user.email, email))) throw new AuthError(409, 'Un compte existe déjà avec cet e-mail.');
-    if (users.some((user) => sameText(user.username, username))) throw new AuthError(409, 'Ce nom d’utilisateur est déjà pris.');
+    if (users.some((user) => sameText(user.email, email)))
+      throw new AuthError(409, 'Un compte existe déjà avec cet e-mail.');
+    if (users.some((user) => sameText(user.username, username)))
+      throw new AuthError(409, 'Ce nom d’utilisateur est déjà pris.');
     created = { id: newId(users), username, email, role: 'user', createdAt: new Date().toISOString(), passwordHash };
     return [...users, created];
   });

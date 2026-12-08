@@ -10,11 +10,10 @@ jest.mock('./config');
 import { TextDecoder, TextEncoder } from 'util';
 Object.assign(globalThis, { TextEncoder, TextDecoder });
 
-
 // Mock matchMedia
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: jest.fn().mockImplementation(query => ({
+  value: jest.fn().mockImplementation((query) => ({
     matches: false,
     media: query,
     onchange: null,
@@ -97,20 +96,14 @@ const originalError = console.error;
 
 beforeAll(() => {
   console.warn = (...args) => {
-    if (
-      typeof args[0] === 'string' &&
-      args[0].includes('Warning: ReactDOM.render is no longer supported')
-    ) {
+    if (typeof args[0] === 'string' && args[0].includes('Warning: ReactDOM.render is no longer supported')) {
       return;
     }
     originalWarn.call(console, ...args);
   };
 
   console.error = (...args) => {
-    if (
-      typeof args[0] === 'string' &&
-      (args[0].includes('Warning:') || args[0].includes('Error:'))
-    ) {
+    if (typeof args[0] === 'string' && (args[0].includes('Warning:') || args[0].includes('Error:'))) {
       return;
     }
     originalError.call(console, ...args);
@@ -121,6 +114,3 @@ afterAll(() => {
   console.warn = originalWarn;
   console.error = originalError;
 });
-
-
-

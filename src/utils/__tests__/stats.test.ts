@@ -13,7 +13,13 @@ import {
   visibleOrders,
 } from '../stats';
 
-const product = (id: string, quantity: number, reorderPoint: number, price = 10, category = 'Accessoires'): ProductData => ({
+const product = (
+  id: string,
+  quantity: number,
+  reorderPoint: number,
+  price = 10,
+  category = 'Accessoires',
+): ProductData => ({
   id,
   name: `Produit ${id}`,
   quantity,
@@ -24,7 +30,14 @@ const product = (id: string, quantity: number, reorderPoint: number, price = 10,
   description: '',
 });
 
-const order = (id: string, status: OrderData['status'], createdAt: string, totalAmount: number, createdBy = 2, units = 1): OrderData => ({
+const order = (
+  id: string,
+  status: OrderData['status'],
+  createdAt: string,
+  totalAmount: number,
+  createdBy = 2,
+  units = 1,
+): OrderData => ({
   id,
   orderNumber: `ORD-${id}`,
   supplierId: '1',
@@ -38,14 +51,24 @@ const order = (id: string, status: OrderData['status'], createdAt: string, total
 
 describe('stockSummary', () => {
   it('splits products by stock level against their own reorder point', () => {
-    const summary = stockSummary([product('a', 50, 20), product('b', 20, 20), product('c', 0, 5), product('d', 6, 5, 100)]);
+    const summary = stockSummary([
+      product('a', 50, 20),
+      product('b', 20, 20),
+      product('c', 0, 5),
+      product('d', 6, 5, 100),
+    ]);
     expect(summary).toEqual({ total: 4, healthy: 2, low: 1, out: 1, value: 500 + 200 + 0 + 600 });
   });
 });
 
 describe('productsToReorder', () => {
   it('lists low and empty products, most urgent first', () => {
-    const list = productsToReorder([product('a', 50, 20), product('b', 18, 20), product('c', 0, 5), product('d', 5, 20)]);
+    const list = productsToReorder([
+      product('a', 50, 20),
+      product('b', 18, 20),
+      product('c', 0, 5),
+      product('d', 5, 20),
+    ]);
     expect(list.map((p) => p.id)).toEqual(['c', 'd', 'b']);
   });
 });

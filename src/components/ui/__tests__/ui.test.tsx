@@ -8,7 +8,9 @@ import ConfirmDialog from '../ConfirmDialog';
 
 // Render with the app theme, as in the real app (it also turns off the ripple).
 const render = (ui: ReactElement) =>
-  rtlRender(ui, { wrapper: ({ children }: { children: ReactNode }) => <ThemeProvider theme={theme}>{children}</ThemeProvider> });
+  rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => <ThemeProvider theme={theme}>{children}</ThemeProvider>,
+  });
 
 describe('StockGauge', () => {
   it('shows no warning above the reorder point', () => {
@@ -47,7 +49,14 @@ describe('ConfirmDialog', () => {
     const onConfirm = jest.fn();
     const onClose = jest.fn();
     render(
-      <ConfirmDialog open title="Supprimer ?" confirmLabel="Supprimer" destructive onConfirm={onConfirm} onClose={onClose} />,
+      <ConfirmDialog
+        open
+        title="Supprimer ?"
+        confirmLabel="Supprimer"
+        destructive
+        onConfirm={onConfirm}
+        onClose={onClose}
+      />,
     );
     expect(screen.getByRole('dialog', { name: 'Supprimer ?' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Annuler' })).toHaveFocus();

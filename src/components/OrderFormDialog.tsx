@@ -74,7 +74,8 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
   const today = toIsoDate(new Date());
 
   const productOf = (id: string) => products.find((p) => sameId(p.id, id));
-  const lineTotal = (line: Line) => (productOf(line.productId)?.price ?? 0) * Math.max(0, parseFormNumber(line.quantity));
+  const lineTotal = (line: Line) =>
+    (productOf(line.productId)?.price ?? 0) * Math.max(0, parseFormNumber(line.quantity));
   const total = lines.reduce((sum, line) => sum + (line.productId ? lineTotal(line) : 0), 0);
 
   const fieldProps = (field: ScalarField) => ({
@@ -126,7 +127,12 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
       .map((line) => {
         const product = productOf(line.productId);
         return populateOrderItemFromProduct(
-          { productId: product?.id ?? line.productId, name: '', unitPrice: 0, quantity: parseFormNumber(line.quantity) },
+          {
+            productId: product?.id ?? line.productId,
+            name: '',
+            unitPrice: 0,
+            quantity: parseFormNumber(line.quantity),
+          },
           product,
         );
       });
@@ -144,7 +150,9 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
         totalAmount: calculateOrderTotal(items),
       });
     } catch (error) {
-      setSaveError(writeErrorMessage(error, 'La commande n’a pas pu être envoyée. Vérifiez la connexion, puis réessayez.'));
+      setSaveError(
+        writeErrorMessage(error, 'La commande n’a pas pu être envoyée. Vérifiez la connexion, puis réessayez.'),
+      );
     } finally {
       setSaving(false);
     }
@@ -160,7 +168,9 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
     <Dialog open={open} onClose={dialog.onClose} aria-labelledby={titleId} maxWidth="md" fullWidth>
       <Box component="form" noValidate onSubmit={handleSubmit}>
         <DialogTitle id={titleId}>Passer une commande</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5, '&&': { pt: 1 } }}>
+        <DialogContent
+          sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5, '&&': { pt: 1 } }}
+        >
           {saveError && (
             <Alert severity="error" sx={{ gridColumn: '1 / -1' }}>
               {saveError}
@@ -168,7 +178,13 @@ export default function OrderFormDialog({ open, suppliers, products, onSave, onC
           )}
 
           {sectionTitle('Client')}
-          <TextField {...fieldProps('customerName')} label="Nom complet" required autoComplete="name" autoFocus={dialog.autoFocus} />
+          <TextField
+            {...fieldProps('customerName')}
+            label="Nom complet"
+            required
+            autoComplete="name"
+            autoFocus={dialog.autoFocus}
+          />
           <TextField {...fieldProps('customerPhone')} label="Téléphone" type="tel" required autoComplete="tel" />
           <TextField
             {...fieldProps('customerAddress')}

@@ -1,7 +1,11 @@
 import { ordersToCsv, toCsv } from '../csv';
 import type { OrderData } from '../api';
 
-const lines = (csv: string) => csv.replace(/^\uFEFF/, '').split('\r\n').filter(Boolean);
+const lines = (csv: string) =>
+  csv
+    .replace(/^\uFEFF/, '')
+    .split('\r\n')
+    .filter(Boolean);
 
 describe('toCsv', () => {
   it('starts with a BOM, separates with ";" and ends lines with CRLF', () => {
@@ -54,7 +58,9 @@ describe('ordersToCsv', () => {
     expect(header).toBe(
       'N° de commande;Passée le;Livraison prévue;Fournisseur;Client;Téléphone;Adresse;Articles;Montant (EUR);Statut',
     );
-    expect(row).toBe('ORD-1001;2025-09-20;2025-09-30;Atlas Informatique;Sara Alaoui;0612345678;Laâyoune;5;1335,5;Livré');
+    expect(row).toBe(
+      'ORD-1001;2025-09-20;2025-09-30;Atlas Informatique;Sara Alaoui;0612345678;Laâyoune;5;1335,5;Livré',
+    );
   });
 
   it('leaves the customer fields blank on older orders', () => {

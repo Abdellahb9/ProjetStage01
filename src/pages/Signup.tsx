@@ -27,12 +27,18 @@ function validate(values: Record<Field, string>): Partial<Record<Field, string>>
     errors.password = `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`;
   }
   if (!values.confirmPassword) errors.confirmPassword = 'Confirmez le mot de passe.';
-  else if (values.confirmPassword !== values.password) errors.confirmPassword = 'Les mots de passe ne correspondent pas.';
+  else if (values.confirmPassword !== values.password)
+    errors.confirmPassword = 'Les mots de passe ne correspondent pas.';
   return errors;
 }
 
 export default function Signup() {
-  const [values, setValues] = useState<Record<Field, string>>({ username: '', email: '', password: '', confirmPassword: '' });
+  const [values, setValues] = useState<Record<Field, string>>({
+    username: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -73,7 +79,10 @@ export default function Signup() {
   };
 
   return (
-    <AuthLayout title="Créer un compte" description="Un compte utilisateur permet de consulter le stock et de passer des commandes.">
+    <AuthLayout
+      title="Créer un compte"
+      description="Un compte utilisateur permet de consulter le stock et de passer des commandes."
+    >
       {serverError && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {serverError}

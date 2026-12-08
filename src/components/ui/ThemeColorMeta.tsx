@@ -13,7 +13,9 @@ export default function ThemeColorMeta() {
 
   useEffect(() => {
     if (!resolved) return;
-    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', BACKGROUND[resolved]));
+    document
+      .querySelectorAll('meta[name="theme-color"]')
+      .forEach((meta) => meta.setAttribute('content', BACKGROUND[resolved]));
   }, [resolved]);
 
   return null;

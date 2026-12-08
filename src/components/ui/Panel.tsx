@@ -16,7 +16,15 @@ interface PanelProps {
 }
 
 /** A titled section of a page: a bordered card with a heading row. */
-export default function Panel({ title, description, action, children, headingLevel = 'h2', flush = false, sx }: PanelProps) {
+export default function Panel({
+  title,
+  description,
+  action,
+  children,
+  headingLevel = 'h2',
+  flush = false,
+  sx,
+}: PanelProps) {
   const titleId = useId();
   return (
     <Card component="section" aria-labelledby={titleId} sx={sx}>

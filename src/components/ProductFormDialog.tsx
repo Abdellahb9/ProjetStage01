@@ -37,7 +37,15 @@ interface ProductFormDialogProps {
   onClose: () => void;
 }
 
-const FIELD_ORDER: (keyof ProductFormValues)[] = ['name', 'category', 'supplierId', 'quantity', 'price', 'reorderPoint', 'description'];
+const FIELD_ORDER: (keyof ProductFormValues)[] = [
+  'name',
+  'category',
+  'supplierId',
+  'quantity',
+  'price',
+  'reorderPoint',
+  'description',
+];
 
 const toValues = (product: ProductData | null, suppliers: SupplierData[]): ProductFormValues => ({
   name: product?.name ?? '',
@@ -50,7 +58,14 @@ const toValues = (product: ProductData | null, suppliers: SupplierData[]): Produ
   description: product?.description ?? '',
 });
 
-export default function ProductFormDialog({ open, product, suppliers, categories, onSave, onClose }: ProductFormDialogProps) {
+export default function ProductFormDialog({
+  open,
+  product,
+  suppliers,
+  categories,
+  onSave,
+  onClose,
+}: ProductFormDialogProps) {
   const titleId = useId();
   const [values, setValues] = useState<ProductFormValues>(() => toValues(product, suppliers));
   const [errors, setErrors] = useState<FormErrors<ProductFormValues>>({});
@@ -101,7 +116,9 @@ export default function ProductFormDialog({ open, product, suppliers, categories
         description: values.description.trim(),
       });
     } catch (error) {
-      setSaveError(writeErrorMessage(error, 'Le produit n’a pas pu être enregistré. Vérifiez la connexion, puis réessayez.'));
+      setSaveError(
+        writeErrorMessage(error, 'Le produit n’a pas pu être enregistré. Vérifiez la connexion, puis réessayez.'),
+      );
     } finally {
       setSaving(false);
     }
@@ -111,7 +128,9 @@ export default function ProductFormDialog({ open, product, suppliers, categories
     <Dialog open={open} onClose={dialog.onClose} aria-labelledby={titleId} maxWidth="sm" fullWidth>
       <Box component="form" noValidate onSubmit={handleSubmit}>
         <DialogTitle id={titleId}>{product ? 'Modifier le produit' : 'Ajouter un produit'}</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5, '&&': { pt: 1 } }}>
+        <DialogContent
+          sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5, '&&': { pt: 1 } }}
+        >
           {saveError && (
             <Alert severity="error" sx={{ gridColumn: '1 / -1' }}>
               {saveError}
@@ -164,7 +183,13 @@ export default function ProductFormDialog({ open, product, suppliers, categories
             slotProps={{ htmlInput: { min: 0, step: 1, inputMode: 'numeric' } }}
             sx={{ gridColumn: '1 / -1' }}
           />
-          <TextField {...fieldProps('description')} label="Description" multiline minRows={3} sx={{ gridColumn: '1 / -1' }} />
+          <TextField
+            {...fieldProps('description')}
+            label="Description"
+            multiline
+            minRows={3}
+            sx={{ gridColumn: '1 / -1' }}
+          />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
           <Button onClick={onClose} disabled={saving}>

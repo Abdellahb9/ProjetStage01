@@ -122,7 +122,9 @@ const canWrite = (caller: Caller, method: string, collection: string, id?: strin
 
 /** A user sees only their own orders; an admin sees them all. */
 const visibleTo = (caller: Caller, collection: string, items: Item[]) =>
-  caller.role === 'admin' || collection !== 'orders' ? items : items.filter((item) => String(item.createdBy) === caller.id);
+  caller.role === 'admin' || collection !== 'orders'
+    ? items
+    : items.filter((item) => String(item.createdBy) === caller.id);
 
 export interface ApiOptions {
   /** Key that signs the tokens; null refuses every request (AUTH_SECRET missing on Vercel). */

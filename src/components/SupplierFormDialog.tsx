@@ -85,7 +85,9 @@ export default function SupplierFormDialog({ open, onSave, onClose }: SupplierFo
         status: values.status as SupplierInput['status'],
       });
     } catch (error) {
-      setSaveError(writeErrorMessage(error, 'Le fournisseur n’a pas pu être enregistré. Vérifiez la connexion, puis réessayez.'));
+      setSaveError(
+        writeErrorMessage(error, 'Le fournisseur n’a pas pu être enregistré. Vérifiez la connexion, puis réessayez.'),
+      );
     } finally {
       setSaving(false);
     }
@@ -95,7 +97,9 @@ export default function SupplierFormDialog({ open, onSave, onClose }: SupplierFo
     <Dialog open={open} onClose={dialog.onClose} aria-labelledby={titleId} maxWidth="sm" fullWidth>
       <Box component="form" noValidate onSubmit={handleSubmit}>
         <DialogTitle id={titleId}>Ajouter un fournisseur</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5, '&&': { pt: 1 } }}>
+        <DialogContent
+          sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5, '&&': { pt: 1 } }}
+        >
           {saveError && (
             <Alert severity="error" sx={{ gridColumn: '1 / -1' }}>
               {saveError}
@@ -118,7 +122,12 @@ export default function SupplierFormDialog({ open, onSave, onClose }: SupplierFo
             slotProps={{ htmlInput: { spellCheck: false, autoCapitalize: 'none' } }}
           />
           <TextField {...fieldProps('phone')} label="Téléphone" type="tel" autoComplete="tel" />
-          <TextField {...fieldProps('address')} label="Adresse" autoComplete="street-address" sx={{ gridColumn: '1 / -1' }} />
+          <TextField
+            {...fieldProps('address')}
+            label="Adresse"
+            autoComplete="street-address"
+            sx={{ gridColumn: '1 / -1' }}
+          />
           <TextField
             {...fieldProps('rating')}
             label="Note"

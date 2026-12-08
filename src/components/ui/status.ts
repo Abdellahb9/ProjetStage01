@@ -10,11 +10,11 @@ export const SUPPLIER_STATUSES: SupplierStatus[] = ['Actif', 'Surveillance', 'Su
 export const STATUS_STYLE: Record<OrderStatus | SupplierStatus, { label: string; tone: StatusTone }> = {
   'En préparation': { label: 'En préparation', tone: 'primary' },
   'En attente': { label: 'En attente', tone: 'warning' },
-  'Livré': { label: 'Livré', tone: 'success' },
-  'Annulé': { label: 'Annulé', tone: 'default' },
-  'Actif': { label: 'Actif', tone: 'success' },
-  'Surveillance': { label: 'Sous surveillance', tone: 'warning' },
-  'Suspendu': { label: 'Suspendu', tone: 'error' },
+  Livré: { label: 'Livré', tone: 'success' },
+  Annulé: { label: 'Annulé', tone: 'default' },
+  Actif: { label: 'Actif', tone: 'success' },
+  Surveillance: { label: 'Sous surveillance', tone: 'warning' },
+  Suspendu: { label: 'Suspendu', tone: 'error' },
 };
 
 export function statusLabel(status: string): string {

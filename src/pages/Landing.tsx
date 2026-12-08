@@ -46,7 +46,15 @@ export default function Landing() {
     <Box sx={{ minHeight: '100dvh', bgcolor: 'background.default' }}>
       <Box
         component="header"
-        sx={{ maxWidth: 1200, mx: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: { xs: 2, sm: 3 }, py: 1.5 }}
+        sx={{
+          maxWidth: 1200,
+          mx: 'auto',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          px: { xs: 2, sm: 3 },
+          py: 1.5,
+        }}
       >
         <Brand to="/" />
         <ColorModeToggle />
@@ -70,8 +78,11 @@ export default function Landing() {
             >
               Le stock, les fournisseurs et les commandes au même endroit
             </Typography>
-            <Typography sx={{ mt: 2, color: 'text.secondary', fontSize: '1.125rem', maxWidth: '46ch', textWrap: 'pretty' }}>
-              Suivez les quantités de chaque produit, voyez ce qu’il faut recommander et passez les commandes sans tableur.
+            <Typography
+              sx={{ mt: 2, color: 'text.secondary', fontSize: '1.125rem', maxWidth: '46ch', textWrap: 'pretty' }}
+            >
+              Suivez les quantités de chaque produit, voyez ce qu’il faut recommander et passez les commandes sans
+              tableur.
             </Typography>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 4 }}>
               <Button component={RouterLink} to="/login" variant="contained" size="large">
@@ -85,7 +96,9 @@ export default function Landing() {
 
           <Panel
             title="Aperçu du stock"
-            description={'Exemple\u00A0: la barre compare la quantité au seuil de réapprovisionnement, marqué par le repère.'}
+            description={
+              'Exemple\u00A0: la barre compare la quantité au seuil de réapprovisionnement, marqué par le repère.'
+            }
             flush
           >
             <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
@@ -129,7 +142,14 @@ export default function Landing() {
           </Typography>
           <Box
             component="ul"
-            sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: { xs: 3, md: 5 } }}
+            sx={{
+              listStyle: 'none',
+              m: 0,
+              p: 0,
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
+              gap: { xs: 3, md: 5 },
+            }}
           >
             {JOBS.map((job) => (
               <Box component="li" key={job.title}>

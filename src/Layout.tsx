@@ -135,7 +135,10 @@ export default function Layout() {
         Aller au contenu
       </Link>
 
-      <AppBar position="fixed" sx={{ width: { md: `calc(100% - ${DRAWER_WIDTH}px)` }, ml: { md: `${DRAWER_WIDTH}px` } }}>
+      <AppBar
+        position="fixed"
+        sx={{ width: { md: `calc(100% - ${DRAWER_WIDTH}px)` }, ml: { md: `${DRAWER_WIDTH}px` } }}
+      >
         <Toolbar sx={{ gap: 1 }}>
           <IconButton
             edge="start"
@@ -161,7 +164,15 @@ export default function Layout() {
             aria-expanded={menuOpen ? 'true' : undefined}
             sx={{ gap: 1.25, px: 1, minWidth: 0 }}
           >
-            <Avatar sx={{ width: 32, height: 32, fontSize: '0.875rem', bgcolor: 'primary.main', color: 'primary.contrastText' }}>
+            <Avatar
+              sx={{
+                width: 32,
+                height: 32,
+                fontSize: '0.875rem',
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+              }}
+            >
               {user?.username?.charAt(0).toUpperCase()}
             </Avatar>
             <Box sx={{ display: { xs: 'none', sm: 'block' }, textAlign: 'left', lineHeight: 1.2 }}>
@@ -216,7 +227,10 @@ export default function Layout() {
         <Drawer
           variant="permanent"
           open
-          sx={{ display: { xs: 'none', md: 'block' }, '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' } }}
+          sx={{
+            display: { xs: 'none', md: 'block' },
+            '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' },
+          }}
         >
           {drawer}
         </Drawer>
@@ -224,7 +238,12 @@ export default function Layout() {
 
       {/* tabIndex -1 lets the skip link move focus here. <main> is not a control, so it
           shows no outline; the next Tab goes to the first control on the page. */}
-      <Box component="main" id="contenu" tabIndex={-1} sx={{ flexGrow: 1, minWidth: 0, '&:focus': { outline: 'none' } }}>
+      <Box
+        component="main"
+        id="contenu"
+        tabIndex={-1}
+        sx={{ flexGrow: 1, minWidth: 0, '&:focus': { outline: 'none' } }}
+      >
         <Toolbar />
         <Box sx={{ maxWidth: 1200, mx: 'auto', px: { xs: 2, sm: 3, md: 4 }, py: { xs: 3, md: 4 } }}>
           <Suspense fallback={<LoadingState />}>
