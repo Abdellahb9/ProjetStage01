@@ -82,7 +82,7 @@ describe('Login', () => {
 
   it('returns to the page the user asked for after logging in', async () => {
     renderLogin();
-    fireEvent.click(screen.getByRole('button', { name: 'Remplir avec le compte administrateur' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Utiliser le compte administrateur' }));
     submit();
     await waitFor(() => expect(screen.getByText('Page des commandes')).toBeInTheDocument());
   });

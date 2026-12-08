@@ -98,7 +98,7 @@ export default function Login() {
                   size="small"
                   variant="outlined"
                   onClick={() => fillDemoAccount(account.email, account.password)}
-                  aria-label={`Remplir avec le compte ${account.role.toLowerCase()}`}
+                  aria-label={`Utiliser le compte ${account.role.toLowerCase()}`}
                 >
                   Utiliser
                 </Button>
