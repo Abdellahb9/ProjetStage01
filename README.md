@@ -1,42 +1,49 @@
-# Inventory Management System
+# HP Solutions – Inventory Management
 
-A modern, responsive inventory management application built with React, TypeScript, and Material-UI.
+Stock, supplier and order management for HP TECHNOLOGY, an IT integrator in Laâyoune.
+Built with React 19, TypeScript and MUI. The interface is in French.
 
 ## Features
 
-### 🎯 Dashboard
-- **Statistics Overview**: Total products, suppliers, inventory value, and low stock alerts
-- **Recent Products**: Latest added products with quick access
-- **Top Suppliers**: Highest-rated suppiliers based on ratings
-- **Real-time Data**: Live updates from the backend
+### Dashboard (Tableau de bord)
+- Key figures: share of products above their reorder point, products to reorder, stock value, open orders
+- Products to reorder, each with a stock gauge (quantity against its reorder point)
+- Latest stock movements and recent orders; for admins, the best-rated suppliers
+- Every row links to the matching page
 
-### 📦 Products Management
-- **CRUD Operations**: Create, read, update, and delete products
-- **Advanced Search**: Search by name or description
-- **Category Filtering**: Filter products by category
-- **Data Grid**: Sortable and paginated data table
-- **Form Validation**: Input validation and error handling
+### Products (Produits)
+- Search by name, description or SKU; filter by category and by stock level (to reorder, out of stock)
+- A stock gauge per product, with a reorder point per product (20 by default)
+- Admins create, edit and delete products; deleting asks for confirmation
 
-### 👥 Suppliers Management
-- **Supplier Profiles**: Complete supplier information management
-- **Rating System**: 5-star rating system for suppliers
-- **Product Association**: Track products per supplier
-- **Smart Deletion**: Prevents deletion of suppliers with associated products
+### Suppliers (Fournisseurs, admins only)
+- Key figures, a table, and a side panel with each supplier's details and products
+- Status (Actif, Surveillance, Suspendu), rating out of 5 and lead time
+- Deleting a supplier asks for confirmation and says how many products lose their supplier
 
-### 🎨 User Interface
-- **Material-UI Design**: Modern, consistent design system
-- **Responsive Layout**: Works on desktop, tablet, and mobile
-- **Dark/Light Theme**: Customizable theme support
-- **Navigation**: Sidebar navigation with active state indicators
+### Orders (Commandes)
+- Users place orders (customer, supplier, delivery date, items with live totals) and see only their own
+- Admins see every order and change its status in the order's side panel
+- Search and status filter; the listed orders export to CSV (for Excel set to French)
+
+### Stock movements (Mouvements) and Statistics (Statistiques)
+- Every stock entry and exit, with search, a type filter and totals
+- Charts for stock, orders and suppliers, each with a text summary and a table view
+
+### Interface
+- Light and dark themes; the system setting applies until you pick one
+- Works from 375 px wide: the menu becomes a drawer and wide tables scroll inside their own box
+- Keyboard and screen reader support: skip link, visible focus, labeled controls, errors next to their fields
+- Filters, tabs and open panels are kept in the URL, so they survive a reload and can be shared
 
 ## Technology Stack
 
-- **Frontend**: React 19 + TypeScript
-- **UI Framework**: Material-UI (MUI) v7
-- **Routing**: React Router DOM v7
-- **Build Tool**: Vite
+- **Frontend**: React 19 + TypeScript, built with Vite 7
+- **UI**: MUI v7 (Emotion), IBM Plex Sans and IBM Plex Mono (`@fontsource`)
+- **Data**: Redux Toolkit Query
+- **Routing**: React Router v7, with one code chunk per page
 - **Backend**: JSON Server locally; on Vercel, Vercel Functions (`api/`) with Upstash Redis
-- **Styling**: Emotion (CSS-in-JS)
+- **Tests**: Jest and Testing Library
 
 ## Getting Started
 
@@ -84,7 +91,7 @@ Sign-in is a client-side demo, not real authentication:
 
 These accounts are part of the JavaScript bundle and the session lives in
 `localStorage`, so anyone can read them or make themselves admin. Accounts made
-with "Sign up" are kept in memory only: they are gone after a page reload.
+with "Créer un compte" (sign up) are kept in memory only: they are gone after a page reload.
 
 ## Available Scripts
 
@@ -133,18 +140,18 @@ adding server-side authentication first.
 
 ```
 src/
-├── components/          # Reusable UI components
-├── pages/              # Page components
-│   ├── Dashboard.tsx   # Dashboard with statistics
-│   ├── Products.tsx    # Products management
-│   └── Suppliers.tsx   # Suppliers management
-├── utils/              # Utility functions
-│   └── api.ts         # API client and interfaces
-├── Layout.tsx          # Main layout with navigation
-├── App.tsx            # App routing
-├── main.tsx           # App entry point
-├── theme.ts           # Material-UI theme configuration
-└── index.css          # Global styles
+├── components/
+│   ├── ui/               # Shared pieces: page header, stat card, stock gauge, status chip, dialogs…
+│   ├── charts/           # Column and bar charts, with their table view
+│   └── *FormDialog.tsx   # Product, supplier and order forms
+├── pages/                # One file per route (Landing, Login, Dashboard, Products, Orders…)
+├── store/api.ts          # RTK Query endpoints
+├── contexts/             # Authentication
+├── utils/                # API types, fr-FR formatting, validation, CSV, statistics
+├── Layout.tsx            # App shell: menu, top bar, skip link
+├── App.tsx               # Providers and routes
+├── main.tsx              # Entry point and fonts
+└── theme.ts              # Colors, type and component defaults (light and dark)
 ```
 
 ## API Endpoints
@@ -180,8 +187,9 @@ interface Product {
   quantity: number;
   price: number;
   category: string;
-  supplierId: string;
+  supplierId: string | null;
   description: string;
+  reorderPoint: number; // "to reorder" at or below this quantity
 }
 ```
 
@@ -193,50 +201,26 @@ interface Supplier {
   email: string;
   phone: string;
   address: string;
-  rating: number;
+  rating: number; // out of 5
   productsCount: number;
+  leadTime: number; // days
+  status: 'Actif' | 'Surveillance' | 'Suspendu';
 }
 ```
 
-## Features in Detail
-
-### Dashboard Analytics
-- **Inventory Overview**: Real-time statistics about your inventory
-- **Low Stock Alerts**: Products with quantity below 20
-- **Value Calculation**: Total inventory value in euros
-- **Performance Metrics**: Supplier ratings and product counts
-
-### Advanced Search & Filtering
-- **Text Search**: Search across product names and descriptions
-- **Category Filtering**: Filter products by category
-- **Real-time Results**: Instant search results as you type
-
-### Data Management
-- **Bulk Operations**: Efficient handling of large datasets
-- **Pagination**: Navigate through large product/supplier lists
-- **Sorting**: Sort by any column for better data analysis
-- **Export Ready**: Data grid ready for export functionality
-
-### Responsive Design
-- **Mobile First**: Optimized for mobile devices
-- **Adaptive Layout**: Automatically adjusts to screen size
-- **Touch Friendly**: Optimized for touch interactions
-- **Progressive Web App**: Can be installed on mobile devices
+The full types, including orders and stock movements, are in `src/utils/api.ts`.
 
 ## Customization
 
-### Theme Configuration
-The application uses a custom Material-UI theme defined in `src/theme.ts`. You can customize:
+### Theme
+Colors, type and component defaults for both themes are in `src/theme.ts`.
+Text colors keep at least 4.5:1 contrast: check any new color against both backgrounds.
 
-- Color palette (primary, secondary, background)
-- Typography (fonts, sizes, weights)
-- Component styles (buttons, cards, inputs)
-
-### Adding New Features
-1. Create new page components in `src/pages/`
-2. Add routing in `src/App.tsx`
-3. Update navigation in `src/Layout.tsx`
-4. Add API endpoints in `src/utils/api.ts`
+### Adding a page
+1. Create the page in `src/pages/`, starting with a `PageHeader`
+2. Add its route in `src/App.tsx`
+3. Add it to the menu in `src/Layout.tsx`
+4. Add its endpoints in `src/store/api.ts`
 
 ## Contributing
 
