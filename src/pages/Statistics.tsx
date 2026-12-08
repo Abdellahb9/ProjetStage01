@@ -326,7 +326,10 @@ export default function Statistics() {
 
   return (
     <>
-      <PageHeader title="Statistiques" description="Le stock, les commandes et les fournisseurs en chiffres." />
+      <PageHeader
+        title="Statistiques"
+        description={isAdmin ? 'Le stock, les commandes et les fournisseurs en chiffres.' : 'Le stock et vos commandes en chiffres.'}
+      />
 
       {queries.some((q) => q.isError) && (
         <Alert
