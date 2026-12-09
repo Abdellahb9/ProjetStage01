@@ -1,0 +1,10 @@
+# Files the `vercel` CLI must not upload. The CLI does not read .gitignore,
+# so local-only files (editor settings, build output, documents) are listed here.
+.claude
+.vscode
+coverage
+dist
+*.pdf
+.env
+.env.*
+!.env.example
